@@ -1,18 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Tracker{% endblock %}
-{% block heading %}Tracker{% endblock %}
-{% block lede %}Open paper positions are marked at each close. A stop ratchets from the
-previous session's high-water mark and average true range, never backwards.{% endblock %}
 
 {% block content %}
-<section aria-labelledby="open-h">
+<header class="pagehead">
+  <h1>Tracker</h1>
+  <span class="count">{{ open_rows | length }} of {{ slots_max }} slots open ·
+    {{ stats.trades }} closed trade{{ "" if stats.trades == 1 else "s" }}</span>
+</header>
+
+<section>
   <div class="sectionbar">
-    <h2 id="open-h">Open positions</h2>
+    <h2 class="t-head">Open positions</h2>
     <span class="count">{{ open_rows | length }} of {{ slots_max }} slots</span>
   </div>
+  <p class="note">A stop ratchets from the previous session's high-water mark and
+    average true range, never backwards. Under each row: the accent line is the
+    stop, the grey step is the high-water mark, the black line is the close.</p>
+
   {% if open_rows %}
   {% if stale_marks %}
-  <p class="note note--warn">{{ stale_marks }} position{{ "" if stale_marks == 1 else "s" }}
+  <p class="flash">{{ stale_marks }} position{{ "" if stale_marks == 1 else "s" }}
     {{ "has" if stale_marks == 1 else "have" }} no bar for the newest session.
     {{ "It is" if stale_marks == 1 else "They are" }} valued at the last recorded
     close, never at cost, and will be re-marked when the session lands.</p>
@@ -34,26 +41,31 @@ previous session's high-water mark and average true range, never backwards.{% en
           <th scope="col" class="num">Days</th>
         </tr>
       </thead>
+      {% for row in open_rows %}
       <tbody>
-        {% for row in open_rows %}
         <tr>
-          <td><span class="sym">{{ row.symbol | replace(".BO", "") }}</span></td>
+          <td><span class="sym">{{ row.symbol | sym }}</span></td>
           <td class="nowrap">{{ row.entry_date_label }}</td>
           <td class="num">{{ row.entry_price | money(2) }}</td>
           <td class="num">{{ row.shares }}</td>
           <td class="num">{{ row.last | money(2) }}
             {% if row.mark_date %}
-            <span class="cell-sub {{ 'cell-sub--warn' if row.stale else '' }}">{{ "last close" if row.stale else "as of" }} {{ row.mark_date_label }}</span>
-            {% endif %}</td>
-          <td class="num {{ row.unrealized | tone }}">{{ row.unrealized | money(0) }}
-            <span class="cell-sub">{{ row.unrealized_pct | pct }}</span></td>
-          <td class="num">{{ row.stop_live | money(2) }}</td>
+            <span class="cell-sub">{{ "last close" if row.stale else "as of" }} {{ row.mark_date_label }}</span>
+            {% endif %}
+          </td>
+          <td class="num">{{ row.unrealized | money(0) }}
+            <span class="cell-sub">{{ row.unrealized_pct | pct }}</span>
+          </td>
+          <td class="num t-stop">{{ row.stop_live | money(2) }}</td>
           <td class="num">{{ row.distance_to_stop | pct(1) }}</td>
           <td class="num">{{ row.high_water | money(2) }}</td>
           <td class="num">{{ row.days_held }}</td>
         </tr>
-        {% endfor %}
+        <tr class="ratchet-row">
+          <td colspan="10">{% set r = row.ratchet %}{% include "partials/ratchet.html" %}</td>
+        </tr>
       </tbody>
+      {% endfor %}
     </table>
   </div>
   {% else %}
@@ -64,18 +76,18 @@ previous session's high-water mark and average true range, never backwards.{% en
   {% endif %}
 </section>
 
-<section aria-labelledby="closed-h" class="block">
+<section>
   <div class="sectionbar">
-    <h2 id="closed-h">Closed trades</h2>
+    <h2 class="t-head">Closed trades</h2>
     <span class="count">{{ stats.trades }} trade{{ "" if stats.trades == 1 else "s" }}</span>
   </div>
 
-  <dl class="statrow">
+  <dl class="statrow statrow--five">
     <div><dt>Win rate</dt><dd>{{ stats.win_rate | pct(1, False) }}</dd></div>
-    <div><dt>Profit factor</dt><dd>{{ "%.2f" | format(stats.profit_factor) if stats.profit_factor else "—" }}</dd></div>
+    <div><dt>Profit factor</dt><dd>{{ stats.profit_factor | num(2) }}</dd></div>
     <div><dt>Expectancy</dt><dd>{{ stats.expectancy | money(0) }}</dd></div>
-    <div><dt>Average hold</dt><dd>{{ "%.0f" | format(stats.avg_hold) if stats.avg_hold else "—" }} days</dd></div>
-    <div><dt>Net P&amp;L</dt><dd class="{{ stats.total_pnl | tone }}">{{ stats.total_pnl | money(0) }}</dd></div>
+    <div><dt>Average hold, days</dt><dd>{{ stats.avg_hold | num(0) }}</dd></div>
+    <div><dt>Net P&amp;L</dt><dd>{{ stats.total_pnl | money(0) }}</dd></div>
   </dl>
 
   <form class="filters" method="get" action="/tracker">
@@ -98,8 +110,8 @@ previous session's high-water mark and average true range, never backwards.{% en
         <option value="loss" {% if filters.result == "loss" %}selected{% endif %}>Losers</option>
       </select>
     </label>
-    <button class="btn btn--small" type="submit">Apply</button>
-    <a class="btn btn--small btn--ghost" href="/export/closed.csv">Download CSV</a>
+    <button class="btn" type="submit">Apply</button>
+    <a class="btn" href="/export/closed.csv">Download CSV</a>
   </form>
 
   {% if closed %}
@@ -118,20 +130,23 @@ previous session's high-water mark and average true range, never backwards.{% en
           <th scope="col">Reason</th>
         </tr>
       </thead>
+      {% for row in closed %}
       <tbody>
-        {% for row in closed %}
         <tr>
-          <td>{{ row.exit_date_label }}</td>
-          <td><span class="sym">{{ row.symbol | replace(".BO", "") }}</span></td>
+          <td class="nowrap">{{ row.exit_date_label }}</td>
+          <td><span class="sym">{{ row.symbol | sym }}</span></td>
           <td class="num">{{ row.entry_price | money(2) }}</td>
           <td class="num">{{ row.exit_price | money(2) }}</td>
-          <td class="num {{ row.return_pct | tone }}">{{ row.return_pct | pct }}</td>
-          <td class="num {{ row.pnl | tone }}">{{ row.pnl | money(0) }}</td>
+          <td class="num">{{ row.return_pct | pct }}</td>
+          <td class="num">{{ row.pnl | money(0) }}</td>
           <td class="num">{{ row.days_held }}</td>
-          <td><span class="reason">{{ row.reason_label }}</span></td>
+          <td>{{ row.reason_label }}</td>
         </tr>
-        {% endfor %}
+        <tr class="ratchet-row">
+          <td colspan="8">{% set r = row.ratchet %}{% include "partials/ratchet.html" %}</td>
+        </tr>
       </tbody>
+      {% endfor %}
     </table>
   </div>
   {% else %}

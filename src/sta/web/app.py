@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import date as Date
 from pathlib import Path
 
@@ -29,15 +30,17 @@ from .pages import (
     data_view,
     day_label,
     inr,
+    num,
     pct,
     performance_view,
     reason_label,
     settings_view,
     short_day,
+    short_symbol,
     signal_view,
     today_view,
-    tone,
     tracker_view,
+    weekday_label,
 )
 
 log = logging.getLogger(__name__)
@@ -69,8 +72,8 @@ def create_app(settings: Settings | None = None,
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
     templates = Jinja2Templates(directory=str(TEMPLATES))
     templates.env.filters.update(
-        money=inr, pct=pct, day=day_label, short_day=short_day, tone=tone,
-        reason=reason_label)
+        money=inr, pct=pct, num=num, day=day_label, short_day=short_day,
+        weekday=weekday_label, sym=short_symbol, reason=reason_label)
     templates.env.globals["today"] = lambda: Date.today().isoformat()
     templates.env.globals["asset_version"] = lambda name: int(
         (STATIC / name).stat().st_mtime) if (STATIC / name).exists() else 0
@@ -114,17 +117,30 @@ def create_app(settings: Settings | None = None,
         context["saved"] = bool(saved)
         return render(request, "settings.html", context)
 
-    @app.post("/settings")
-    def save_settings(position_size: float = Form(...),
+    @app.post("/settings", response_class=HTMLResponse)
+    def save_settings(request: Request, position_size: float = Form(...),
                       max_positions: int = Form(...),
                       auto_track: str | None = Form(None),
                       scan_top_n: int = Form(...)):
         if not 1_000 <= position_size <= 10_000_000:
-            raise HTTPException(422, "position size must be ₹1,000–₹1,00,00,000")
-        if not 1 <= max_positions <= 20:
-            raise HTTPException(422, "slots must be 1–20")
-        if not 1 <= scan_top_n <= 50:
-            raise HTTPException(422, "suggestions per session must be 1–50")
+            problem = "Position size must be between ₹1,000 and ₹1,00,00,000."
+        elif not 1 <= max_positions <= 20:
+            problem = "Concurrent slots must be between 1 and 20."
+        elif not 1 <= scan_top_n <= 50:
+            problem = "Suggestions per session must be between 1 and 50."
+        else:
+            problem = None
+        if problem:
+            # re-render with the submitted values so the form is not lost
+            context = settings_view(settings, db)
+            context["live"] = replace(context["live"],
+                                      position_size=position_size,
+                                      max_positions=max_positions,
+                                      auto_track=bool(auto_track),
+                                      scan_top_n=scan_top_n)
+            context["saved"] = False
+            context["error"] = problem
+            return render(request, "settings.html", context, status=422)
         save_live_settings(db, position_size=position_size,
                            max_positions=max_positions,
                            auto_track=bool(auto_track),

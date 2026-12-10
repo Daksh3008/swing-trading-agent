@@ -13,6 +13,19 @@ run.
 
 ## Quick start
 
+On Windows, one command creates the virtual environment, installs the project,
+and serves the desk at <http://127.0.0.1:8000>:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+Useful switches: `-Bootstrap` (build the universe and download history when the
+cache is empty), `-Sync`, `-Scan`, `-Track` (run those steps before serving),
+`-Test` (run the suite and exit), `-Port`, `-NoVenv`, `-NoBrowser`.
+
+Manual setup:
+
 ```bash
 pip install -e ".[dev]"
 

@@ -3,60 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{% block title %}Paper desk{% endblock %} · STA</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<script>
+  /* Resolve the theme before first paint so a reload never flashes the wrong one. */
+  (function () {
+    try {
+      var stored = localStorage.getItem("sta.theme");
+      if (stored === "night" || stored === "paper") {
+        document.documentElement.setAttribute("data-theme", stored);
+      }
+    } catch (err) { /* storage unavailable: the paper theme is the default */ }
+  })();
+</script>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/app.css?v={{ asset_version('app.css') }}">
 <script src="/static/vendor/htmx.min.js" defer></script>
+<script src="/static/vendor/motion.js" defer></script>
+<script src="/static/app.js?v={{ asset_version('app.js') }}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="shell">
-  <aside class="rail">
+
+<header class="masthead">
+  <div class="masthead__bar">
     <a class="brand" href="/">
       <span class="brand__name">STA</span>
-      <span class="brand__sub">paper desk</span>
+      <span class="brand__sub">Paper desk</span>
     </a>
-    <nav class="nav" aria-label="Sections">
+    <nav class="tabs" aria-label="Sections">
       {% set current = page %}
-      <a href="/" class="nav__link{% if current == 'today' %} is-current{% endif %}"
+      <a href="/" class="tab{% if current == 'today' %} is-current{% endif %}"
          {% if current == 'today' %}aria-current="page"{% endif %}>Today</a>
-      <a href="/tracker" class="nav__link{% if current == 'tracker' %} is-current{% endif %}"
+      <a href="/tracker" class="tab{% if current == 'tracker' %} is-current{% endif %}"
          {% if current == 'tracker' %}aria-current="page"{% endif %}>Tracker</a>
-      <a href="/performance" class="nav__link{% if current == 'performance' %} is-current{% endif %}"
+      <a href="/performance" class="tab{% if current == 'performance' %} is-current{% endif %}"
          {% if current == 'performance' %}aria-current="page"{% endif %}>Performance</a>
-      <a href="/data" class="nav__link{% if current == 'data' %} is-current{% endif %}"
+      <a href="/data" class="tab{% if current == 'data' %} is-current{% endif %}"
          {% if current == 'data' %}aria-current="page"{% endif %}>Data</a>
-      <a href="/settings" class="nav__link{% if current == 'settings' %} is-current{% endif %}"
+      <a href="/settings" class="tab{% if current == 'settings' %} is-current{% endif %}"
          {% if current == 'settings' %}aria-current="page"{% endif %}>Settings</a>
     </nav>
-    <p class="rail__note">Local only.<br>Nothing is sent to a broker.</p>
-  </aside>
-
-  <div class="desk" id="main">
-    <header class="masthead">
-      <div class="masthead__title">
-        <h1>{% block heading %}{% endblock %}</h1>
-        <p class="lede">{% block lede %}{% endblock %}</p>
-      </div>
-      <div class="stamp" role="group" aria-label="Last session">
-        <span class="stamp__label">Session</span>
-        <strong class="stamp__date">{{ freshness.session_label }}</strong>
-        <span class="stamp__note">BSE close · 15:30 IST</span>
-      </div>
-    </header>
-
-    {% include "partials/freshness.html" %}
-
-    {% block content %}{% endblock %}
-
-    <footer class="foot">
-      <p>Paper trading only. Suggested prices are session closes; fills are
-         modelled at the next open and no order reaches an exchange.</p>
-      <p class="foot__caveat">History comes from yfinance, which excludes delisted
-         tickers. Treat every figure as survivorship-biased and optimistic.</p>
-    </footer>
+    <div class="masthead__end">
+      <button class="btn btn--quiet" type="button" data-theme-toggle>Night</button>
+    </div>
   </div>
+  <p class="dateline">
+    {% for item in freshness.dateline %}
+    <span class="dateline__item">
+      <span class="dateline__key">{{ item.key }}</span>
+      <span class="dateline__val">{{ item.value }}</span>
+    </span>
+    {% endfor %}
+  </p>
+</header>
+
+<div class="statusbar">
+  {% include "partials/freshness.html" %}
 </div>
+
+<main class="page" id="main" data-enter>
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="colophon">
+  <p>Paper trading only. Suggested prices are session closes, fills are modelled
+     at the next open, and no order reaches an exchange.</p>
+  <p>History comes from yfinance, which excludes delisted tickers. Treat every
+     figure as survivorship-biased and optimistic.</p>
+  <p class="colophon__mark">Local only. Nothing is sent to a broker.</p>
+</footer>
+
 {% block scripts %}{% endblock %}
 </body>
 </html>

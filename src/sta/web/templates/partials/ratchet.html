@@ -1,0 +1,48 @@
+{% if r.empty %}
+<p class="ratchet__cap">No sessions recorded for this position yet.</p>
+{% else %}
+<div class="ratchet" data-draw>
+  <div class="ratchet__plot">
+    <div class="ratchet__axis ratchet__axis--left">
+      {% for item in r.left %}
+      <span class="ratchet__label ratchet__label--{{ item.kind }}" style="top: {{ item.top }}%"><span class="ratchet__key">{{ item.label }}</span>{{ item.value }}</span>
+      {% endfor %}
+    </div>
+    <div class="ratchet__frame">
+      <svg class="ratchet__svg" viewBox="{{ r.view_box }}" preserveAspectRatio="none"
+           role="img" aria-label="{{ r.described }}">
+        <line class="ratchet__entry" x1="0" y1="{{ r.entry_y }}" x2="1000" y2="{{ r.entry_y }}"
+              vector-effect="non-scaling-stroke"/>
+        <path class="ratchet__high" d="{{ r.high_path }}" vector-effect="non-scaling-stroke"/>
+        {% if r.close_path %}
+        <path class="ratchet__close" d="{{ r.close_path }}" vector-effect="non-scaling-stroke"/>
+        {% endif %}
+        <path class="ratchet__stop" d="{{ r.stop_path }}" vector-effect="non-scaling-stroke"/>
+        {% for tick in r.ticks %}
+        <line class="ratchet__tick" x1="{{ tick.x }}" y1="{{ tick.y }}" x2="{{ tick.x }}"
+              y2="{{ tick.y - 6 }}" vector-effect="non-scaling-stroke"/>
+        {% endfor %}
+        {% if r.exit_drop %}
+        <line class="ratchet__drop" x1="1000" y1="{{ r.exit_drop.y1 }}" x2="1000"
+              y2="{{ r.exit_drop.y2 }}" vector-effect="non-scaling-stroke"/>
+        {% endif %}
+      </svg>
+      {% if r.close_mark %}
+      <span class="ratchet__mark ratchet__mark--close" style="top: {{ r.close_mark.top }}%"></span>
+      {% endif %}
+      {% if r.exit_mark %}
+      <span class="ratchet__mark ratchet__mark--exit" style="top: {{ r.exit_mark.top }}%"></span>
+      {% endif %}
+    </div>
+    <div class="ratchet__axis ratchet__axis--right">
+      {% for item in r.right %}
+      <span class="ratchet__label ratchet__label--{{ item.kind }}" style="top: {{ item.top }}%"><span class="ratchet__key">{{ item.label }}</span>{{ item.value }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="ratchet__cap">
+    <span>{{ r.first_day }} to {{ r.last_day }} · {{ r.sessions }} session{{ "" if r.sessions == 1 else "s" }}</span>
+    {% for line in r.caption %}<span>{{ line }}</span>{% endfor %}
+  </p>
+</div>
+{% endif %}

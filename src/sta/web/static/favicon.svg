@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #EEECE7; }
+    .bar { fill: #B23A2B; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #121416; }
+      .bar { fill: #E4604F; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32"/>
+  <rect class="bar" x="4" y="18" width="24" height="4"/>
+</svg>

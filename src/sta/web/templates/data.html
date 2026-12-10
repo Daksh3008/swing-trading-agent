@@ -1,76 +1,71 @@
 {% extends "base.html" %}
 {% block title %}Data{% endblock %}
-{% block heading %}Data{% endblock %}
-{% block lede %}The cache is the only input to every signal. If it is behind, the
-suggestions are behind with it.{% endblock %}
 
 {% block content %}
-<section aria-labelledby="status-h">
+<header class="pagehead">
+  <h1>Data</h1>
+  <span class="count">{{ trading_days }} trading days cached ·
+    {{ flagged_total }} symbol{{ "" if flagged_total == 1 else "s" }} flagged</span>
+</header>
+
+<section>
   <div class="sectionbar">
-    <h2 id="status-h">Sync status</h2>
+    <h2 class="t-head">Sync status</h2>
     <div class="sectionbar__actions">
       <form method="post" action="/runs/sync" hx-post="/runs/sync" hx-target="#job" hx-swap="outerHTML">
-        <button class="btn btn--small btn--primary" type="submit">Sync now</button>
+        <button class="btn btn--primary" type="submit">Sync now</button>
       </form>
     </div>
   </div>
+  <p class="note">The cache is the only input to every signal. If it is behind, the
+    suggestions are behind with it.</p>
 
-  <dl class="facts">
-    <div><dt>Last bar</dt><dd>{{ freshness.session_label }}</dd></div>
-    <div><dt>Newest symbol bar</dt><dd>{{ universe_day | day if universe_day else "—" }}</dd></div>
-    <div><dt>Expected</dt><dd>{{ freshness.expected_label }}</dd></div>
-    <div><dt>Trading days</dt><dd>{{ trading_days }}</dd></div>
-    <div><dt>Symbols cached</dt><dd>{{ freshness.symbols }}</dd></div>
-    <div><dt>Symbols in sync state</dt><dd>{{ sync_state_coverage }}</dd></div>
-    <div><dt>Last run</dt><dd>{% if freshness.last_sync_label %}{{ freshness.last_sync_label }}{% else %}Never{% endif %}</dd></div>
-    <div><dt>Run status</dt><dd>{{ last_log.status if last_log else "—" }}</dd></div>
-    <div><dt>Symbols updated</dt><dd>{{ last_log.updated if last_log else "—" }}</dd></div>
-    <div><dt>Full refreshes</dt><dd>{{ last_log.refreshed if last_log else "—" }}</dd></div>
-    <div><dt>Failures</dt><dd>{{ last_log.failed if last_log else "—" }}</dd></div>
-    <div><dt>Duration</dt><dd>{% if last_log and last_log.duration_s %}{{ "%.0f" | format(last_log.duration_s) }} s{% else %}—{% endif %}</dd></div>
-    <div><dt>Tracker cursor</dt><dd>{{ tracker_cursor | day if tracker_cursor else "Not started" }}</dd></div>
-    <div><dt>Sessions to replay</dt><dd>{{ pending_days }}</dd></div>
-  </dl>
-
-  <div class="sectionbar sectionbar--sub">
-    <h2 class="h2-sub">Symbols current at the latest session</h2>
-  </div>
   {% if coverage %}
-    {% set pct = coverage.pct %}
-    <div class="coverage">
-      <div class="coverage__head">
-        <span class="coverage__day">Session {{ coverage.day | day }}</span>
-        <span class="coverage__counts">{{ coverage.at_session }} of {{ coverage.total }}
-          symbols have a bar · {{ pct }}%</span>
-      </div>
-      <span class="progress progress--tall{% if pct < 80 %} progress--warn{% endif %}"
-            role="progressbar" aria-valuemin="0" aria-valuemax="100"
-            aria-valuenow="{{ pct }}" aria-label="Symbols synced to the latest session">
-        <span class="progress__fill" style="width: {{ pct }}%"></span>
-      </span>
-      <p class="hint">A symbol counts when its newest stored bar is the latest closed
-        session. The rest are stale, suspended, or waiting on Yahoo.</p>
-      {% if freshness.status == "source_lag" %}
-      <p class="hint hint--warn">{{ freshness.expected_label }} is missing upstream for
-        most of the universe. {% if universe_day and universe_day > coverage.day %}
-        The newest single bar is {{ universe_day | day }}.{% endif %}
-        The next sync runs on its own after the following session closes.</p>
-      {% endif %}
+  <div class="meterplate">
+    <p class="t-label">Symbols current at {{ coverage.day | day }}</p>
+    <div class="meter" data-meter role="img"
+         aria-label="{{ meter.at_session }} of {{ meter.symbols }} cached symbols have a bar for {{ coverage.day | day }}, {{ meter.pct }} percent">
+      {% for cell in meter.cells %}
+      <span class="meter__cell{% if cell.lit %} is-lit{% endif %}" style="--i: {{ cell.i }}"></span>
+      {% endfor %}
     </div>
+    <p class="meter__scale"><span>0%</span><span>{{ meter.lit }} of {{ meter.total }} cells lit · {{ meter.pct }}%</span><span>100%</span></p>
+    <p class="hint">A symbol counts when its newest stored bar is the latest closed
+      session. Each cell is five percent of the universe. The rest are stale,
+      suspended, or waiting on Yahoo.</p>
+    {% if freshness.status == "source_lag" %}
+    <p class="hint note--warn">{{ freshness.expected_label }} is missing upstream for
+      most of the universe. {% if universe_day and universe_day > coverage.day %}
+      The newest single bar is {{ universe_day | day }}.{% endif %}
+      The next sync runs on its own after the following session closes.</p>
+    {% endif %}
+  </div>
   {% else %}
-    <div class="empty">
-      <p>No coverage recorded yet.</p>
-      <p class="empty__hint">The next sync writes this figure: how many of the
-        {{ freshness.symbols }} cached symbols reached the latest session.</p>
-    </div>
+  <div class="empty">
+    <p>No coverage recorded yet.</p>
+    <p class="empty__hint">The next sync writes this figure: how many of the
+      {{ freshness.symbols }} cached symbols reached the latest session.</p>
+  </div>
   {% endif %}
 
-  <div class="sectionbar sectionbar--sub">
-    <h2 class="h2-sub">Scheduled runs</h2>
-  </div>
-  <p class="note">Daily at {{ schedule.time }} {{ schedule.timezone }}, plus a catch-up
-    task at logon and an app task at logon. Enable them once with the command in
-    the README; the app also checks for stale data on startup.</p>
+  <dl class="facts">
+    <div><dt>Last bar</dt><dd class="t-num">{{ freshness.session_label }}</dd></div>
+    <div><dt>Newest symbol bar</dt><dd class="t-num">{{ universe_day | day if universe_day else "–" }}</dd></div>
+    <div><dt>Expected</dt><dd class="t-num">{{ freshness.expected_label }}</dd></div>
+    <div><dt>Trading days</dt><dd class="t-num">{{ trading_days }}</dd></div>
+    <div><dt>Symbols cached</dt><dd class="t-num">{{ freshness.symbols | num(0) }}</dd></div>
+    <div><dt>Symbols in sync state</dt><dd class="t-num">{{ synced_symbols | num(0) }} of {{ freshness.symbols | num(0) }}</dd></div>
+    <div><dt>Last run</dt><dd class="t-num">{{ freshness.last_sync_label if freshness.last_sync_label else "Never" }}</dd></div>
+    <div><dt>Run status</dt><dd class="t-num">{{ last_log.status if last_log else "–" }}</dd></div>
+    <div><dt>Symbols updated</dt><dd class="t-num">{{ last_log.updated if last_log else "–" }}</dd></div>
+    <div><dt>Full refreshes</dt><dd class="t-num">{{ last_log.refreshed if last_log else "–" }}</dd></div>
+    <div><dt>Failures</dt><dd class="t-num">{{ last_log.failed if last_log else "–" }}</dd></div>
+    <div><dt>Duration</dt><dd class="t-num">{% if last_log and last_log.duration_s %}{{ last_log.duration_s | num(0) }} s{% else %}–{% endif %}</dd></div>
+    <div><dt>Tracker cursor</dt><dd class="t-num">{{ tracker_cursor | day if tracker_cursor else "Not started" }}</dd></div>
+    <div><dt>Sessions to replay</dt><dd class="t-num">{{ pending_days }}</dd></div>
+    <div><dt>Daily run</dt><dd class="t-num">{{ schedule.time }} {{ schedule.timezone }}</dd></div>
+    <div><dt>Catch-up</dt><dd>At logon, if the cache is behind</dd></div>
+  </dl>
 
   {% if lock %}
   <div class="flash">
@@ -82,29 +77,33 @@ suggestions are behind with it.{% endblock %}
       running, it is left over from an interrupted run and blocks new ones.
     {% endif %}
     <form method="post" action="/data/unlock" class="inline-form">
-      <button class="btn btn--small" type="submit" {% if not lock.stale %}disabled{% endif %}>
-        {{ "Clear stale lock" if lock.stale else "Lock is recent — wait" }}
+      <button class="btn" type="submit" {% if not lock.stale %}disabled{% endif %}>
+        {{ "Clear stale lock" if lock.stale else "Lock is recent, wait" }}
       </button>
     </form>
   </div>
   {% endif %}
+
+  <p class="note">Scheduled runs: daily at {{ schedule.time }} {{ schedule.timezone }},
+    plus a catch-up task at logon and an app task at logon. Enable them once with
+    the command in the README; the app also checks for stale data on startup.</p>
 </section>
 
-<section class="block" aria-labelledby="flags-h">
+<section>
   <div class="sectionbar">
-    <h2 id="flags-h">Flagged symbols</h2>
+    <h2 class="t-head">Flagged symbols</h2>
     <span class="count">{{ flagged_total }} flagged</span>
   </div>
 
   {% if suspicious %}
-  <h3 class="h3-sub">Suspicious history — never emits signals</h3>
+  <h3 class="t-label h3-gap">Suspicious history, never emits signals</h3>
   <div class="table-wrap">
     <table class="grid grid--compact">
       <caption class="visually-hidden">Symbols with unexplained large moves</caption>
       <thead><tr><th scope="col">Symbol</th><th scope="col" class="num">Last bar</th><th scope="col">Note</th></tr></thead>
       <tbody>
         {% for row in suspicious %}
-        <tr><td class="sym">{{ row.symbol }}</td><td class="num">{{ row.last_date }}</td><td>{{ row.error }}</td></tr>
+        <tr><td class="sym">{{ row.symbol | sym }}</td><td class="num">{{ row.last_date | day }}</td><td>{{ row.error }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -112,14 +111,14 @@ suggestions are behind with it.{% endblock %}
   {% endif %}
 
   {% if stale %}
-  <h3 class="h3-sub">Stale — no recent bar, retried once</h3>
+  <h3 class="t-label h3-gap">Stale, no recent bar, retried once</h3>
   <div class="table-wrap">
     <table class="grid grid--compact">
       <caption class="visually-hidden">Symbols lagging the expected session</caption>
       <thead><tr><th scope="col">Symbol</th><th scope="col" class="num">Last bar</th><th scope="col">Note</th></tr></thead>
       <tbody>
         {% for row in stale %}
-        <tr><td class="sym">{{ row.symbol }}</td><td class="num">{{ row.last_date }}</td><td>{{ row.error }}</td></tr>
+        <tr><td class="sym">{{ row.symbol | sym }}</td><td class="num">{{ row.last_date | day }}</td><td>{{ row.error }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -127,14 +126,14 @@ suggestions are behind with it.{% endblock %}
   {% endif %}
 
   {% if failed %}
-  <h3 class="h3-sub">Failed this run</h3>
+  <h3 class="t-label h3-gap">Failed this run</h3>
   <div class="table-wrap">
     <table class="grid grid--compact">
       <caption class="visually-hidden">Symbols that failed to fetch</caption>
       <thead><tr><th scope="col">Symbol</th><th scope="col">Error</th></tr></thead>
       <tbody>
         {% for row in failed %}
-        <tr><td class="sym">{{ row.symbol }}</td><td>{{ row.error }}</td></tr>
+        <tr><td class="sym">{{ row.symbol | sym }}</td><td>{{ row.error }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -150,7 +149,7 @@ suggestions are behind with it.{% endblock %}
 
   {% if failures %}
   <details class="details">
-    <summary>Last sync failure log ({{ failures | length }} lines)</summary>
+    <summary>Last sync failure log, {{ failures | length }} lines</summary>
     <pre class="loglines">{% for line in failures %}{{ line }}
 {% endfor %}</pre>
   </details>

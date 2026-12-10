@@ -4,13 +4,15 @@
      {% if polling %}hx-get="/partials/job?poll=1" hx-trigger="load delay:{{ 1 if job.status != 'running' else 2 }}s" hx-swap="outerHTML"{% endif %}>
   {% if job.status == "running" %}
     <span class="dot dot--live" aria-hidden="true"></span>
-    <span><strong>{{ job.title }}</strong> — started {{ job.started_at }}. The page updates when it finishes.</span>
+    <span><strong>{{ job.title }}</strong> · started {{ job.started_at }}. The page
+      updates when it finishes.</span>
     {% if job.progress and job.progress.total %}
       {% set p = job.progress %}
       <span class="jobbar__progress">
         <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-              aria-valuenow="{{ p.pct }}" aria-label="Sync progress">
-          <span class="progress__fill" style="width: {{ p.pct }}%"></span>
+              aria-valuenow="{{ p.pct }}" aria-label="Job progress"
+              style="--p: {{ p.pct / 100 }}">
+          <span class="progress__fill"></span>
         </span>
         <span class="progress__label">
           {% if p.phase == "fetching" %}fetching{% elif p.phase == "writing" %}writing{% elif p.phase == "reading" %}reading cache{% else %}finalising{% endif %}

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sta.core.config import DownloadConfig, Settings, UniverseConfig
 from sta.live.db import Database
 from sta.web.app import create_app
-from sta.web.pages import _latest_business_day, inr, pct
+from sta.web.pages import _latest_business_day, inr, num, pct, short_symbol, weekday_label
 
 
 @pytest.fixture()
@@ -122,11 +122,78 @@ def test_expected_session_respects_the_close():
 def test_indian_number_and_percent_formatting():
     assert inr(1234567) == "₹12,34,567"
     assert inr(999) == "₹999"
-    assert inr(-50000) == "-₹50,000"
-    assert inr(None) == "—"
+    assert inr(-50000) == "−₹50,000"      # U+2212, not a hyphen
+    assert inr(None) == "–"                 # en dash: no em dashes in UI copy
     assert pct(0.1234) == "+12.3%"
-    assert pct(-0.05) == "-5.0%"
+    assert pct(-0.05) == "−5.0%"
     assert pct(0.62, 1, False) == "62.0%"
+    assert pct(None) == "–"
+    assert num(2.3456) == "2.35"
+    assert num(None) == "–"
+    assert weekday_label("2026-12-07") == "Mon 07 Dec 2026"
+    assert short_symbol("BAFNAPH.BO") == "BAFNAPH"
+
+
+def test_verdict_states_what_to_do_from_real_counts():
+    from sta.web.pages import verdict
+
+    full = verdict(0, 10, True, "fresh")
+    assert full["headline"] == "Nothing to buy. The book is full."
+    assert "10 names are queued" in full["support"]
+
+    assert verdict(0, 0, True, "fresh")["headline"].startswith("Nothing to do")
+    assert verdict(2, 5, False, "fresh")["headline"] == "Fill 2 slots. 5 names compete."
+    assert verdict(1, 1, True, "fresh")["headline"] == "The rules fill 1 slot. 1 name qualifies."
+    assert verdict(2, 0, True, "fresh")["headline"] == "2 slots open. Nothing qualifies."
+    assert verdict(3, 3, True, "missing")["headline"] == "Sync the cache first."
+
+
+def test_slot_strip_reports_filled_and_free_cells(client):
+    from sta.web.pages import slot_strip
+
+    db = client.app.state.db
+    strip = slot_strip(db, 5)
+    assert strip["max"] == 5
+    assert len(strip["cells"]) == 5
+    assert strip["cells"][0]["filled"] is True
+    assert strip["cells"][0]["symbol"] == "AAA"
+    assert strip["cells"][-1]["filled"] is False
+
+
+def test_ratchet_geometry_handles_the_null_entry_close(client):
+    from sta.web.pages import ratchet_view
+
+    db = client.app.state.db
+    trade = db.open_trades()[0]
+    marks = db.marks_for(trade["id"])
+    view = ratchet_view(trade, marks)
+
+    assert view["empty"] is False
+    assert view["stop_path"].startswith("M0,")
+    assert view["ticks"] == []          # one mark, so the stop never moved
+    assert "Entered this session" in view["caption"][0]
+    assert "Stop" in view["described"]
+
+    assert ratchet_view(trade, [])["empty"] is True
+
+
+def test_coverage_meter_is_countable():
+    from sta.web.pages import coverage_meter
+
+    meter = coverage_meter({"pct": 89, "at_session": 3694, "total": 4133})
+    assert meter["total"] == 20
+    assert meter["lit"] == 18
+    assert sum(1 for cell in meter["cells"] if cell["lit"]) == 18
+    assert coverage_meter({})["lit"] == 0
+
+
+def test_settings_error_rerenders_the_form(client):
+    response = client.post("/settings", data={
+        "position_size": "10", "max_positions": "3", "scan_top_n": "6"})
+    assert response.status_code == 422
+    assert "Position size must be between" in response.text
+    assert 'value="10' in response.text          # the submitted value is not lost
+
 
 
 # ------------------------------------------------- source lag and marks (E4/E6)

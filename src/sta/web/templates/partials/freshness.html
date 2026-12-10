@@ -1,37 +1,49 @@
-<div class="freshness freshness--{{ freshness.status }}">
+﻿<div class="freshness freshness--{{ freshness.status }}">
   <div class="freshness__main">
     {% if freshness.status == "fresh" %}
       <span class="dot dot--ok" aria-hidden="true"></span>
-      <span>Price history is current through <strong>{{ freshness.session_label }}</strong>.</span>
+      <span class="freshness__text">Price history is current through
+        <strong>{{ freshness.session_label }}</strong>.
+        <span class="freshness__meta">{{ freshness.symbols | num(0) }} symbols cached ·
+          {% if freshness.syncing %}syncing now{% elif freshness.last_sync_label %}synced {{ freshness.last_sync_label }}{% else %}never synced{% endif %}</span>
+      </span>
     {% elif freshness.status == "source_lag" %}
       <span class="dot dot--warn" aria-hidden="true"></span>
-      <span><strong>{{ freshness.expected_label }}</strong> has no close from the data source yet.
-        The cache is complete through <strong>{{ freshness.session_label }}</strong>.
+      <span class="freshness__text"><strong>{{ freshness.expected_label }}</strong>
+        has no close from the data source yet. The cache is complete through
+        <strong>{{ freshness.session_label }}</strong>.
         {% if freshness.newer_symbols %}
-          Only {{ freshness.newer_symbols }} of {{ freshness.symbols }} symbols reached it.
+          Only {{ freshness.newer_symbols | num(0) }} of {{ freshness.symbols | num(0) }} symbols reached it.
         {% endif %}
-        This is an upstream gap, not a stale cache, so nothing is retried automatically.</span>
+        This is an upstream gap, not a stale cache, so nothing is retried automatically.
+        <span class="freshness__meta">{{ freshness.symbols | num(0) }} symbols cached ·
+          {% if freshness.syncing %}syncing now{% elif freshness.last_sync_label %}synced {{ freshness.last_sync_label }}{% else %}never synced{% endif %}</span>
+      </span>
     {% elif freshness.status == "stale" %}
       <span class="dot dot--warn" aria-hidden="true"></span>
-      {% if freshness.behind > 0 %}
-        <span>Data is <strong>{{ freshness.behind }} trading day{{ "" if freshness.behind == 1 else "s" }}</strong>
+      <span class="freshness__text">
+        {% if freshness.behind > 0 %}
+          Data is <strong>{{ freshness.behind }} trading day{{ "" if freshness.behind == 1 else "s" }}</strong>
           behind. Last bar {{ freshness.session_label }}; the exchange closed at
-          {{ freshness.expected_label }}.</span>
-      {% else %}
-        <span><strong>{{ freshness.coverage.at_session }} of {{ freshness.coverage.total }}</strong>
+          {{ freshness.expected_label }}.
+        {% else %}
+          <strong>{{ freshness.coverage.at_session | num(0) }} of {{ freshness.coverage.total | num(0) }}</strong>
           symbols have a bar for {{ freshness.expected_label }}
-          ({{ freshness.coverage.pct }}%). Yahoo has not published the rest.</span>
-      {% endif %}
+          ({{ freshness.coverage.pct }}%). Yahoo has not published the rest.
+        {% endif %}
+        <span class="freshness__meta">{{ freshness.symbols | num(0) }} symbols cached ·
+          {% if freshness.syncing %}syncing now{% elif freshness.last_sync_label %}synced {{ freshness.last_sync_label }}{% else %}never synced{% endif %}</span>
+      </span>
     {% else %}
       <span class="dot dot--bad" aria-hidden="true"></span>
-      <span>No price history yet. Run a sync to download it.</span>
+      <span class="freshness__text">No price history yet. Run a sync to download it.
+        <span class="freshness__meta">Nothing is cached</span>
+      </span>
     {% endif %}
-    <span class="freshness__meta">{{ freshness.symbols }} symbols ·
-      {% if freshness.syncing %}syncing now…{% elif freshness.last_sync_label %}synced {{ freshness.last_sync_label }}{% else %}never synced{% endif %}</span>
   </div>
   <form method="post" action="/runs/sync" hx-post="/runs/sync" hx-target="#job"
         hx-swap="outerHTML" class="freshness__action">
-    <button class="btn btn--small" type="submit">Sync now</button>
+    <button class="btn" type="submit">Sync now</button>
   </form>
 </div>
 

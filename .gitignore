@@ -1,3 +1,6 @@
+# local environment created by start.ps1
+.venv/
+
 # build artifacts
 __pycache__/
 *.pyc
