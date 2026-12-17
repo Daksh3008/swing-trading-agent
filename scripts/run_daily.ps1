@@ -34,6 +34,8 @@ Write-Step "daily run started"
 Invoke-Step "sync" @("-m", "sta", "sync", "--catch-up")
 Invoke-Step "scan" @("-m", "sta", "scan", "--commit")
 Invoke-Step "track" @("-m", "sta", "track", "--catch-up")
+Invoke-Step "swarm scan" @("-m", "sta", "swarm-scan", "--commit")
+Invoke-Step "swarm track" @("-m", "sta", "swarm-track", "--catch-up")
 Invoke-Step "backup" @("-m", "sta", "backup")
 
 if ($failed) {

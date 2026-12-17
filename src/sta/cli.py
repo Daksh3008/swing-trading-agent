@@ -83,6 +83,44 @@ def main(argv: list[str] | None = None) -> int:
     web.add_argument("--port", type=int, default=8000)
     web.add_argument("--host", default="127.0.0.1")
 
+    sw = sub.add_parser("swarm", parents=[common],
+                        help="run the multi-expert strategy swarm")
+    sw.add_argument("--start", default="2015-01-01", help="YYYY-MM-DD")
+    sw.add_argument("--end", default=None, help="YYYY-MM-DD (default: today)")
+    sw.add_argument("--limit", type=int, default=1200,
+                    help="symbols in the arena sample (0 = the full universe)")
+    sw.add_argument("--rounds", type=int, default=2, help="debate rounds")
+    sw.add_argument("--experts", default=None,
+                    help="comma-separated expert keys (default: all)")
+    sw.add_argument("--split", type=float, default=0.7,
+                    help="walk-forward in-sample fraction")
+    sw.add_argument("--seed", type=int, default=7,
+                    help="sampling seed (deterministic runs)")
+    sw.add_argument("--out", default=None, help="output directory")
+    sw.add_argument("--latest", action="store_true",
+                    help="also route the latest session through the mixture of experts")
+
+    sww = sub.add_parser("swarm-web", parents=[common],
+                         help="serve the breakout desk UI (separate port)")
+    sww.add_argument("--port", type=int, default=8001)
+    sww.add_argument("--host", default="127.0.0.1")
+
+    sws = sub.add_parser("swarm-scan", parents=[common],
+                         help="after-hours scan for the breakout desk")
+    sws.add_argument("--day", default=None, help="YYYY-MM-DD (default: latest)")
+    sws.add_argument("--top", type=int, default=None, help="candidates to keep")
+    sws.add_argument("--commit", action="store_true",
+                     help="persist plans (otherwise preview only)")
+
+    swt = sub.add_parser("swarm-track", parents=[common],
+                         help="advance the breakout paper book")
+    swt.add_argument("--day", default=None, help="YYYY-MM-DD (default: latest)")
+    swt.add_argument("--catch-up", action="store_true",
+                     help="replay every missed session in order")
+
+    sub.add_parser("swarm-daily", parents=[common],
+                   help="breakout desk daily run: scan --commit then track --catch-up")
+
     sub.add_parser("backup", parents=[common],
                    help="copy data/app.db into data/backups/ (keeps 14)")
 
@@ -96,8 +134,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "backup":
         from .live.ops import backup_db
+        from .swarm.desk import DESK_DB_NAME
         target = backup_db(settings)
+        desk_path = settings.data_dir / DESK_DB_NAME
+        desk_target = (backup_db(settings, source=desk_path, prefix="swarm")
+                       if desk_path.exists() else None)
         print(f"backup: {target or 'nothing to back up'}")
+        if desk_target:
+            print(f"breakout desk backup: {desk_target}")
         return 0
 
     if args.command in ("sync", "scan", "track"):
@@ -146,6 +190,50 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "web":
         from .web.app import serve
         serve(settings, host=args.host, port=args.port)
+        return 0
+
+    if args.command == "swarm":
+        from .swarm import run_swarm
+        keys = args.experts.split(",") if args.experts else None
+        report = run_swarm(settings, start=args.start, end=args.end,
+                           limit=args.limit or None, rounds=args.rounds,
+                           expert_keys=keys, split=args.split, seed=args.seed,
+                           out_dir=args.out, latest=args.latest)
+        print(f"winner: {report.verdict.winner} "
+              f"({report.verdict.winner_genome}) "
+              f"confidence {report.verdict.confidence:.0%}")
+        for expert, score in report.verdict.ranking:
+            print(f"  {expert:<14} {score:.3f}")
+        print(f"report: {report.out_dir}")
+        return 0
+
+    if args.command == "swarm-web":
+        from .swarm.desk_web import serve as serve_desk
+        serve_desk(settings, host=args.host, port=args.port)
+        return 0
+
+    if args.command in ("swarm-scan", "swarm-track", "swarm-daily"):
+        from .swarm import desk as swarm_desk
+        db = swarm_desk.desk_db(settings)
+        if args.command == "swarm-scan":
+            outcome = swarm_desk.run_swarm_scan(
+                settings, db, day=args.day, top_n=args.top, commit=args.commit)
+            if not args.commit:
+                for row in outcome.candidates:
+                    print(f"{row['symbol']:<14} {row['score']:.3f} "
+                          f"close {row['close']:>9.2f}  qty {row['qty']:>4}  "
+                          f"stop {row['stop_initial']:>8.2f}  {row['cap_class']}")
+            print(json.dumps(outcome.as_dict(), indent=2, default=str))
+            return 0
+        if args.command == "swarm-track":
+            result = swarm_desk.run_swarm_track(
+                settings, db, day=args.day, catch_up=args.catch_up)
+            days = result if isinstance(result, list) else [result]
+            for day in days:
+                print(json.dumps(day.as_dict(), default=str))
+            return 0
+        print(json.dumps(swarm_desk.run_swarm_daily(settings, db),
+                         indent=2, default=str))
         return 0
 
     pipeline = DataPipeline(settings)

@@ -1,0 +1,26 @@
+{% if job and job.status and job.status != "idle" %}
+<div id="job" class="jobbar jobbar--{{ job.status }}"
+     {% if job.status == "running" %}hx-get="/partials/job?poll=1" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if job.status == "running" %}
+    <span class="dot dot--live" aria-hidden="true"></span>
+    <span><strong>{{ job.title }}</strong> started {{ job.started_at }}. This page updates when it finishes.</span>
+    {% if job.progress and job.progress.total %}
+    <span class="jobbar__progress">{{ job.progress.current }} / {{ job.progress.total }} · {{ job.progress.pct }}%</span>
+    {% endif %}
+  {% elif job.status == "error" %}
+    <span class="dot dot--bad" aria-hidden="true"></span>
+    <span><strong>{{ job.title }} failed.</strong> {{ job.message }}</span>
+  {% else %}
+    <span class="dot dot--ok" aria-hidden="true"></span>
+    <span><strong>{{ job.title }}</strong> finished at {{ job.finished_at }}.
+      {% if rejected %} Another job was already running; this request did not start.{% endif %}
+      {% set r = job.result or {} %}
+      {% if r.get("stored") is not none %}{{ r.get("stored", 0) }} new suggestion{{ "" if r.get("stored") == 1 else "s" }}{% if r.get("tracked") %} · {{ r["tracked"] }} queued{% endif %}.{% endif %}
+      {% if r.get("days") is not none %}{{ r["days"] }} session{{ "" if r.get("days") == 1 else "s" }} replayed.{% endif %}
+      {% if r.get("sync") %}{{ r["sync"].get("updated", 0) }} symbols updated · {{ r["sync"].get("failed", 0) }} failed.{% endif %}
+    </span>
+  {% endif %}
+</div>
+{% else %}
+<div id="job" class="jobbar-slot"></div>
+{% endif %}

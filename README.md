@@ -14,15 +14,18 @@ run.
 ## Quick start
 
 On Windows, one command creates the virtual environment, installs the project,
-and serves the desk at <http://127.0.0.1:8000>:
+and serves BOTH desks - the momentum paper desk at <http://127.0.0.1:8000> and
+the breakout desk at <http://127.0.0.1:8001>:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
 Useful switches: `-Bootstrap` (build the universe and download history when the
-cache is empty), `-Sync`, `-Scan`, `-Track` (run those steps before serving),
-`-Test` (run the suite and exit), `-Port`, `-NoVenv`, `-NoBrowser`.
+cache is empty), `-Daily` (sync, scan and track both desks before serving),
+`-Sync`, `-Scan`, `-Track` (run those steps for both desks), `-Stop` (stop both
+web desks), `-Test` (run the suite and exit), `-Port`/`-SwarmPort`, `-NoSwarm`,
+`-NoVenv`, `-NoBrowser`.
 
 Manual setup:
 
@@ -127,6 +130,7 @@ src/sta/core/       domain models, interfaces (Protocols), config, market calend
 src/sta/data/       yfinance fetcher, universe builder, incremental sync, cross-listing
                     gap repair, store shim
 src/sta/scanner/    per-symbol momentum features + cross-sectional scanner
+src/sta/swarm/      expert agents, arena, debate, mixture-of-experts gate, judge
 src/sta/backtest/   cost model, event engine, runner
 src/sta/live/       rules (single source of truth), signals, tracker, SQLite, ops
 src/sta/web/        FastAPI app, Jinja templates, vendored HTMX/Chart.js/fonts
@@ -207,6 +211,28 @@ Exit reasons the tracker records: `stop_initial`, `stop_trailing`,
 Caveat: fills are idealized (stops at the stop price, targets at the target) and
 history is survivorship-biased, so absolute Sharpe is optimistic. Relative
 ordering has been stable across every slice tested.
+
+## Strategy swarm
+
+`python -m sta swarm` runs a multi-agent strategy search on the same data servers and engines as the desk.
+Eight expert agents (momentum, breakout, trend, low-volatility, reversal, volume, risk-managed, regime) each propose strategy genomes; the arena backtests every genome; a debate cross-examines the evidence; and a regime-gated mixture-of-experts ranking picks the winner.
+
+```bash
+python -m sta swarm --start 2015-01-01 --limit 1200 --rounds 2
+```
+
+Reports land in `data/swarm/<timestamp>/` (`report.md`, `debate.md`, and JSON stage outputs).
+The architecture is described in `docs/swarm.md`; the literature behind each expert is in `docs/strategy_research.md`.
+A self-contained visual briefing, ready to present or print, is `docs/strategy-swarm-briefing.html`.
+
+The swarm winner also drives a second paper desk with its own UI:
+
+```bash
+python -m sta swarm-web        # http://127.0.0.1:8001
+```
+
+It shares the price cache and sync state with the main desk but keeps its own SQLite book (`data/swarm_desk.db`), its pinned genome and its own tracker.
+The after-hours steps are `python -m sta swarm-scan --commit` and `python -m sta swarm-track --catch-up`; the daily scheduled task runs both desks, and the logon launcher starts both web apps.
 
 ## Backtest realism
 

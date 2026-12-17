@@ -1,0 +1,33 @@
+<tr id="signal-{{ row.id }}">
+  <td>
+    <span class="sym">{{ row.symbol | sym }}</span>
+    {% if row.name and row.name != row.symbol %}<span class="sub">{{ row.name }}</span>{% endif %}
+  </td>
+  <td class="num">
+    <span class="scorebar" style="--v: {{ '%.3f' % row.score }}" aria-hidden="true"><span></span></span>
+    {{ row.score | num(2) }}
+  </td>
+  <td class="num">{{ row.close | money(2) }}</td>
+  <td class="num">{{ row.qty }}</td>
+  <td class="num">{{ row.stop_initial | money(2) }}</td>
+  <td class="num">{{ row.risk | money(0) }}</td>
+  <td class="num">{{ row.dist_high | pct }}</td>
+  <td class="num">
+    {% if row.trade_status %}
+      <span class="badge badge--{{ row.trade_status }}">{{ row.status_label or row.trade_status }}</span>
+    {% elif row.can_track %}
+      <span class="row-actions">
+        <form method="post" action="/signals/{{ row.id }}/track"
+              hx-post="/signals/{{ row.id }}/track" hx-target="#signal-{{ row.id }}" hx-swap="outerHTML">
+          <button class="btn btn--tiny" type="submit">Track</button>
+        </form>
+        <form method="post" action="/signals/{{ row.id }}/skip"
+              hx-post="/signals/{{ row.id }}/skip" hx-target="#signal-{{ row.id }}" hx-swap="outerHTML">
+          <button class="btn btn--tiny btn--quiet" type="submit">Skip</button>
+        </form>
+      </span>
+    {% else %}
+      <span class="badge badge--muted">{{ row.status_label or "missed" }}</span>
+    {% endif %}
+  </td>
+</tr>

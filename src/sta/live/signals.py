@@ -9,6 +9,7 @@ The tracker is what turns a suggestion into a paper position.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date as Date
 from datetime import datetime
@@ -19,12 +20,15 @@ from ..core.config import Settings
 from ..data.store import ParquetBarStore
 from ..data.sync import last_stored_date
 from ..data.universe import membership_spans
-from ..scanner.momentum import MomentumScanner, ScannerParams
+from ..scanner.momentum import MomentumScanner, Scanner, ScannerParams
 from .db import Database
 from .rules import initial_stop, shares_for
 from .settings import LiveSettings, load_live_settings
 
 log = logging.getLogger(__name__)
+
+# A strategy-specific scanner: histories, membership spans, top-N -> Scanner.
+ScannerFactory = Callable[[dict[str, pd.DataFrame], pd.DataFrame, int], Scanner]
 
 
 @dataclass
@@ -134,8 +138,14 @@ def build_rows(candidates, histories: dict[str, pd.DataFrame],
 
 def run_scan(settings: Settings, db: Database, live: LiveSettings | None = None,
              day: Date | str | None = None, top_n: int | None = None,
-             commit: bool = True) -> ScanOutcome:
-    """Scan the latest (or given) session. Idempotent per date."""
+             commit: bool = True,
+             scanner_factory: ScannerFactory | None = None) -> ScanOutcome:
+    """Scan the latest (or given) session. Idempotent per date.
+
+    ``scanner_factory`` lets another desk reuse this exact orchestration
+    (data loading, partial-feed guard, signal rows, calendar seeding) with a
+    different strategy. The default is the validated momentum scanner.
+    """
     live = live or load_live_settings(settings, db)
     day = _as_date(day) or latest_session(settings, db)
     if day is None:
@@ -164,8 +174,11 @@ def run_scan(settings: Settings, db: Database, live: LiveSettings | None = None,
             f"{day} — the feed looks incomplete, refusing to scan")
 
     spans = membership_spans(membership, histories)
-    params = ScannerParams(max_candidates=top_n or live.scan_top_n)
-    scanner = MomentumScanner(histories, spans, params)
+    top = top_n or live.scan_top_n
+    if scanner_factory is not None:
+        scanner = scanner_factory(histories, spans, top)
+    else:
+        scanner = MomentumScanner(histories, spans, ScannerParams(max_candidates=top))
     candidates = scanner.scan(day)
 
     rows = build_rows(candidates, histories, caps, live, day,

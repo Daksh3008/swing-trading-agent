@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Strategy{% endblock %}
+
+{% block content %}
+<header class="pagehead">
+  <h1>Strategy</h1>
+  <span class="count">pinned genome · {{ genome.key }}</span>
+</header>
+
+<section class="dossier">
+  <div class="dossier__body">
+    <p class="kicker">The expert behind this desk</p>
+    <h2 class="dossier__title">{{ expert.name }}</h2>
+    <p class="dossier__thesis">{{ expert.thesis }}</p>
+    <p class="note">Active genome <code>{{ genome.key }}</code> · {{ genome.label }}.
+      {% if genome.regime_filter %}It stands aside outside the {{ genome.regime_filter }} regime.{% endif %}
+      Entry gates: {% for g in genome.gates %}<code>{{ g.column }} {{ g.op }} {{ g.value }}</code>{{ ", " if not loop.last else "" }}{% endfor %}.</p>
+    <ul class="citations">
+      {% for citation in expert.citations %}
+      <li>{{ citation }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <aside class="ticket">
+    <span class="ticket__stub">Arena evidence</span>
+    {% if evidence %}
+    <dl class="ticket__meta ticket__meta--wide">
+      <div><dt>Sharpe</dt><dd>{{ evidence.sharpe | num(2) }}</dd></div>
+      <div><dt>OOS Sharpe</dt><dd>{{ evidence.oos_sharpe | num(2) }}</dd></div>
+      <div><dt>CAGR</dt><dd>{{ evidence.cagr | pct }}</dd></div>
+      <div><dt>OOS CAGR</dt><dd>{{ evidence.oos_cagr | pct }}</dd></div>
+      <div><dt>Max drawdown</dt><dd>{{ evidence.max_dd | pct }}</dd></div>
+      <div><dt>Profit factor</dt><dd>{{ evidence.profit_factor | num(1) }}</dd></div>
+      <div><dt>Trades</dt><dd>{{ evidence.trades }}</dd></div>
+      <div><dt>Exposure</dt><dd>{{ evidence.exposure | pct(0) }}</dd></div>
+    </dl>
+    {% else %}
+    <p class="note">No arena run found yet. Run <code>python -m sta swarm</code> to measure this genome.</p>
+    {% endif %}
+    <p class="ticket__delta">Regime now: {{ regime }}{% if market.breadth %} · breadth {{ market.breadth | pct(0, False) }}{% endif %}</p>
+  </aside>
+</section>
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Regime routing</h2>
+    <span class="count">mixture of experts{% if run_name %} · {{ run_name }}{% endif %}</span>
+  </div>
+  {% if routing %}
+  <p class="note">How much weight each expert family gets when the market is in a given regime.
+    Built from each expert's regime Sharpe, shrunk toward equal weight so one lucky regime cannot silence the rest.</p>
+  <div class="routing">
+    {% for block in routing %}
+    <div class="routing__block">
+      <h3 class="routing__regime">{{ block.regime }}</h3>
+      <ul class="routing__list">
+        {% for item in block.experts[:5] %}
+        <li>
+          <span class="routing__name">{{ item.expert }}</span>
+          <span class="routing__bar" style="--v: {{ '%.4f' % item.weight }}" aria-hidden="true"><span></span></span>
+          <span class="routing__value">{{ item.weight | pct(1, False) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><p>No gate recorded yet.</p></div>
+  {% endif %}
+</section>
+
+{% if verdict %}
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Last verdict</h2>
+    <span class="count">confidence {{ verdict.confidence | pct(0, False) }}</span>
+  </div>
+  <p class="verdict__winner">{{ verdict.winner }} <span>· {{ verdict.winner_genome }}</span></p>
+  <ul class="rationale">
+    {% for line in verdict.rationale %}
+    <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+  {% if verdict.duels %}
+  <ul class="duels">
+    {% for duel in verdict.duels %}
+    <li>{{ duel }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

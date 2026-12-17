@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Today{% endblock %} · Breakout desk</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem("bx.theme");
+      if (stored === "night") {
+        document.documentElement.setAttribute("data-theme", "night");
+      }
+    } catch (err) { /* storage unavailable: day theme */ }
+  })();
+</script>
+<link rel="stylesheet" href="/static/fonts.css">
+<link rel="stylesheet" href="/desk/desk.css?v={{ asset_version('desk.css') }}">
+<script src="/static/vendor/htmx.min.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead__bar">
+    <a class="brand" href="/">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span class="brand__name">Breakout desk</span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      {% set current = page %}
+      <a href="/" class="tab{% if current == 'today' %} is-current{% endif %}"
+         {% if current == 'today' %}aria-current="page"{% endif %}>Today</a>
+      <a href="/tracker" class="tab{% if current == 'tracker' %} is-current{% endif %}"
+         {% if current == 'tracker' %}aria-current="page"{% endif %}>Tracker</a>
+      <a href="/performance" class="tab{% if current == 'performance' %} is-current{% endif %}"
+         {% if current == 'performance' %}aria-current="page"{% endif %}>Performance</a>
+      <a href="/strategy" class="tab{% if current == 'strategy' %} is-current{% endif %}"
+         {% if current == 'strategy' %}aria-current="page"{% endif %}>Strategy</a>
+    </nav>
+    <div class="masthead__end">
+      <span class="port">127.0.0.1:{{ request.url.port or 8001 }}</span>
+      <button class="btn btn--quiet" type="button" data-theme-toggle>Night</button>
+    </div>
+  </div>
+  <p class="dateline">
+    {% for item in freshness.dateline %}
+    <span class="dateline__item"><span class="dateline__key">{{ item.key }}</span> {{ item.value }}</span>
+    {% endfor %}
+  </p>
+</header>
+
+<div class="statusbar" role="status">
+  <span class="status status--{{ freshness.status }}">{{ freshness.status | replace("_", " ") }}</span>
+  <span class="statusbar__item">session {{ freshness.session_label }}</span>
+  {% if freshness.last_sync_label %}
+  <span class="statusbar__item">synced {{ freshness.last_sync_label }}</span>
+  {% endif %}
+  {% if freshness.behind %}
+  <span class="statusbar__item statusbar__warn">{{ freshness.behind }} session{{ "" if freshness.behind == 1 else "s" }} behind</span>
+  {% endif %}
+</div>
+
+<main class="page" id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="colophon">
+  <p>Paper trading only. Plans are the session close; fills are modelled at the next open. No order reaches an exchange.</p>
+  <p>History from yfinance excludes delisted tickers, so every figure is survivorship-biased and optimistic.</p>
+  <p class="colophon__mark">Breakout desk · local only · nothing leaves this machine</p>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var button = document.querySelector("[data-theme-toggle]");
+  if (!button) return;
+  function label() {
+    button.textContent = root.getAttribute("data-theme") === "night" ? "Day" : "Night";
+  }
+  label();
+  button.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "night" ? "day" : "night";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("bx.theme", next); } catch (err) {}
+    label();
+    document.dispatchEvent(new CustomEvent("bx:theme"));
+  });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

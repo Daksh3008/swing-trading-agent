@@ -1,11 +1,13 @@
 # One-command launcher for the Swing Trading Agent.
 #
 # Creates a local virtual environment, installs the project on first run, then
-# starts the web desk at http://127.0.0.1:8000.
+# starts BOTH web desks:
+#   - the momentum paper desk   http://127.0.0.1:8000
+#   - the breakout desk         http://127.0.0.1:8001
 #
 #   powershell -ExecutionPolicy Bypass -File .\start.ps1
-#   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Sync
-#   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Bootstrap
+#   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Daily   # sync + scan + track, both desks
+#   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Stop    # stop both desks
 #   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Test
 #
 # Everything after installation is idempotent, so this is safe to run daily.
@@ -15,16 +17,20 @@
 [CmdletBinding()]
 param(
     [int]$Port = 8000,
+    [int]$SwarmPort = 8001,
     [string]$HostName = "127.0.0.1",
     [string]$Config = "",
     [switch]$Bootstrap,
     [switch]$Sync,
     [switch]$Scan,
     [switch]$Track,
+    [switch]$Daily,
+    [switch]$Stop,
     [switch]$Test,
     [switch]$Reinstall,
     [switch]$NoVenv,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$NoSwarm
 )
 
 $ErrorActionPreference = "Stop"
@@ -140,9 +146,17 @@ if ($Bootstrap) {
     if ($cached.Count -eq 0) { Fail "No price history was downloaded." }
 }
 
+if ($Daily) { $Sync = $true; $Scan = $true; $Track = $true }
+
 if ($Sync) { Invoke-Sta @("sync", "--catch-up") }
-if ($Scan) { Invoke-Sta @("scan", "--commit") }
-if ($Track) { Invoke-Sta @("track", "--catch-up") }
+if ($Scan) {
+    Invoke-Sta @("scan", "--commit")
+    Invoke-Sta @("swarm-scan", "--commit")
+}
+if ($Track) {
+    Invoke-Sta @("track", "--catch-up")
+    Invoke-Sta @("swarm-track", "--catch-up")
+}
 
 if ($Test) {
     Write-Step "Running the test suite"
@@ -162,34 +176,62 @@ function Test-PortBusy([int]$Number) {
     }
 }
 
-$url = "http://${HostName}:$Port"
-if (Test-PortBusy -Number $Port) {
-    Write-Step "Port $Port is already in use; opening $url"
-    if (-not $NoBrowser) { Start-Process $url }
+function Wait-Port([int]$Number, [int]$TimeoutMs = 30000) {
+    $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-PortBusy -Number $Number) { return $true }
+        Start-Sleep -Milliseconds 400
+    }
+    return $false
+}
+
+if ($Stop) {
+    foreach ($number in @($Port, $SwarmPort)) {
+        $conn = Get-NetTCPConnection -LocalPort $number -State Listen -ErrorAction SilentlyContinue
+        if ($conn) {
+            Stop-Process -Id $conn.OwningProcess -Force
+            Write-Step "Stopped the desk on port $number"
+        } else {
+            Write-Step "Nothing listening on port $number"
+        }
+    }
+    Write-Step "If a supervisor restarted it, remove the logon launcher with scripts\install_startup.ps1 -Remove"
     exit 0
 }
 
-if (-not $NoBrowser) {
-    Start-Job -ScriptBlock {
-        param($Address, $Number)
-        for ($i = 0; $i -lt 120; $i++) {
-            try {
-                $client = New-Object System.Net.Sockets.TcpClient
-                $task = $client.ConnectAsync("127.0.0.1", $Number)
-                if ($task.Wait(200) -and $task.Result) {
-                    $client.Close()
-                    Start-Process $Address
-                    return
-                }
-                $client.Close()
-            } catch { }
-            Start-Sleep -Milliseconds 500
+function Start-Desk([string]$Label, [string]$Command, [int]$Number) {
+    $url = "http://${HostName}:$Number"
+    if (Test-PortBusy -Number $Number) {
+        Write-Step "$Label is already running at $url"
+    } else {
+        Write-Step "Starting $Label at $url"
+        $appArgs = @()
+        if ($Config) { $appArgs += @("--config", $Config) }
+        $appArgs += @($Command, "--host", $HostName, "--port", "$Number")
+        $argLine = (@("-m", "sta") + $appArgs | ForEach-Object {
+            if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ }
+        }) -join ' '
+        # ShellExecute (no redirection) keeps the child from inheriting this
+        # console's handles, so the command returns while the desk keeps serving.
+        Start-Process -FilePath $python -ArgumentList $argLine `
+            -WorkingDirectory $repo -WindowStyle Hidden
+        if (-not (Wait-Port -Number $Number)) {
+            Fail "$Label did not come up on port $Number. See data\logs\sta.log"
         }
-    } -ArgumentList $url, $Port | Out-Null
+        Write-Step "$Label is up (its log is data\logs\sta.log)"
+    }
+    if (-not $NoBrowser) { Start-Process $url }
 }
 
-$webArgs = @("web", "--host", $HostName, "--port", "$Port")
-if ($Config) { $webArgs = @("--config", $Config) + $webArgs }
+Start-Desk -Label "momentum paper desk" -Command "web" -Number $Port
+if (-not $NoSwarm) {
+    Start-Desk -Label "breakout desk" -Command "swarm-web" -Number $SwarmPort
+}
 
-Write-Step "Starting the web desk at $url (Ctrl+C to stop)"
-& $python -m sta @webArgs
+Write-Host ""
+Write-Host "  momentum paper desk  http://${HostName}:$Port" -ForegroundColor Green
+if (-not $NoSwarm) {
+    Write-Host "  breakout desk        http://${HostName}:$SwarmPort" -ForegroundColor Green
+}
+Write-Host "  stop both with       .\start.ps1 -Stop" -ForegroundColor DarkGray
+Write-Step "Both desks are running; this window can be closed."

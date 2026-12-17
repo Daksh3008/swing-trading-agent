@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero__lead">
+    <p class="kicker">
+      Session {{ signal_day_label }}
+      {% if regime and regime != "unknown" %} · regime {{ regime }}{% endif %}
+      {% if market.vol_ann %} · vol {{ market.vol_ann | pct(0, False) }}{% endif %}
+    </p>
+    <h1 class="hero__headline">{{ verdict.headline }}</h1>
+    <p class="hero__support">{{ verdict.support }}</p>
+    <div class="hero__actions">
+      <form method="post" action="/runs/scan" hx-post="/runs/scan" hx-target="#job" hx-swap="outerHTML">
+        <button class="btn btn--primary" type="submit">Run after-hours scan</button>
+      </form>
+      <form method="post" action="/runs/track" hx-post="/runs/track" hx-target="#job" hx-swap="outerHTML">
+        <button class="btn" type="submit">Replay missed sessions</button>
+      </form>
+      <form method="post" action="/runs/sync" hx-post="/runs/sync" hx-target="#job" hx-swap="outerHTML">
+        <button class="btn btn--quiet" type="submit">Sync prices</button>
+      </form>
+    </div>
+  </div>
+  <aside class="ticket" aria-label="Book summary">
+    <span class="ticket__stub">Paper book</span>
+    <p class="ticket__figure">{{ nav | money(0) }}</p>
+    {% if nav_delta is not none %}
+    <p class="ticket__delta">{{ nav_delta | money(0) }} · {{ nav_delta_pct | pct }} since the previous session</p>
+    {% else %}
+    <p class="ticket__delta">No completed session yet</p>
+    {% endif %}
+    <dl class="ticket__meta">
+      <div><dt>Slots</dt><dd>{{ slots_used }} / {{ slots_max }}</dd></div>
+      <div><dt>Per slot</dt><dd>{{ position_size | money(0) }}</dd></div>
+      <div><dt>Auto-track</dt><dd>{{ "on" if auto_track else "off" }}</dd></div>
+      <div><dt>Genome</dt><dd class="ticket__genome">{{ genome.key }}</dd></div>
+    </dl>
+    <svg class="ticket__line" viewBox="0 0 120 18" aria-hidden="true">
+      <path d="M0 14 H44 V10 H74 V6 H104 V2 H120" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+  </aside>
+</section>
+
+{% include "partials/job.html" %}
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">The book</h2>
+    <span class="count">{{ slots.used }} of {{ slots.max }} slots invested</span>
+  </div>
+  <ol class="slots">
+    {% for cell in slots.cells %}
+    <li class="slot{% if not cell.filled %} slot--free{% endif %}">
+      <span class="slot__ord">{{ "%02d" % cell.ord }}</span>
+      {% if cell.filled %}
+      <span class="slot__sym">{{ cell.symbol | sym }}</span>
+      <span class="slot__pnl">{{ cell.pnl_pct | pct }}</span>
+      {% else %}
+      <span class="slot__free">Free</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Tonight's candidates</h2>
+    <span class="count">{{ signals | length }} name{{ "" if signals | length == 1 else "s" }} · plans for the next open</span>
+  </div>
+
+  {% if signals %}
+  <div class="table-wrap">
+    <table class="grid">
+      <caption class="visually-hidden">Trade plans from the {{ signal_day_label }} close</caption>
+      <thead>
+        <tr>
+          <th scope="col">Symbol</th>
+          <th scope="col" class="num">Score</th>
+          <th scope="col" class="num">Close</th>
+          <th scope="col" class="num">Qty</th>
+          <th scope="col" class="num">Stop</th>
+          <th scope="col" class="num">Risk</th>
+          <th scope="col" class="num">Off high</th>
+          <th scope="col" class="num">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in signals %}
+        {% include "partials/signal_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Qty is whole shares for one {{ position_size | money(0) }} slot; risk is the rupee loss if the initial stop fills.
+    {% if cap_summary %}{{ cap_summary }}.{% endif %}</p>
+
+  {% if queued %}
+  <p class="queue">
+    <span class="t-label">Queued for the next open</span>
+    <span class="count">{{ queued | length }} name{{ "" if queued | length == 1 else "s" }} for {{ free_slots }} free slot{{ "" if free_slots == 1 else "s" }}{% if queued | length > free_slots %} · the best-ranked fill, the rest expire{% endif %}</span>
+  </p>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <p>No candidates stored for this session.</p>
+    <p class="empty__hint">Run the after-hours scan once the session's data has synced.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if recent_exits %}
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Closed by the rules</h2>
+    <span class="count">{{ recent_exits | length }} exit{{ "" if recent_exits | length == 1 else "s" }}</span>
+  </div>
+  <ul class="exits">
+    {% for e in recent_exits %}
+    <li>
+      <span class="exits__sym">{{ e.symbol | sym }}</span>
+      <span class="exits__reason">{{ e.exit_reason }} at {{ e.exit_price | money(2) }}</span>
+      <span class="exits__pct">{{ e.return_pct | pct }}</span>
+      <span class="exits__pnl">{{ e.pnl | money(0) }}</span>
+      <span class="exits__when">{{ e.exit_date_label }} · {{ e.days_held }} sessions</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

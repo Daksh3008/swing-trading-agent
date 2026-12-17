@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Swarm - Research Briefing</title>
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --paper: #F1F3F2;
+  --sheet: #FBFCFB;
+  --ink: #101B22;
+  --ink-2: #3E4B53;
+  --ink-3: #6C7880;
+  --rule: #C8D1D4;
+  --rule-soft: #DDE3E4;
+  --cobalt: #1647C9;
+  --cobalt-soft: #DEE6F8;
+  --amber: #DE9400;
+  --amber-soft: #F6E8C6;
+  --green: #146C43;
+  --red: #A62B20;
+
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.6 var(--sans);
+}
+
+a { color: var(--cobalt); text-underline-offset: 3px; }
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--rule-soft);
+  padding: 1px 5px;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+
+/* ------------------------------------------------------------------- cover */
+.cover {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 84px 0 64px;
+  border-bottom: 4px solid var(--amber);
+}
+.cover__eyebrow {
+  font: 400 10.5px/1 var(--mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin: 0 0 26px;
+}
+.cover h1 {
+  font: 400 clamp(42px, 7vw, 82px)/0.98 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0 0 26px;
+  max-width: 15ch;
+}
+.cover__lede {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #C9D3D6;
+  margin: 0 0 34px;
+}
+.cover__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font: 400 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8FA0A6;
+}
+.cover__meta b { color: var(--paper); font-weight: 500; }
+.cover__line {
+  display: block;
+  width: min(560px, 100%);
+  height: auto;
+  margin-top: 42px;
+  color: var(--amber);
+}
+.cover__line path { fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* ------------------------------------------------------------------ layout */
+main { padding: 54px 0 30px; }
+
+.section { margin: 0 0 58px; }
+
+.section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 22px;
+}
+.section__num {
+  font: 500 11px/1 var(--mono);
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+.section h2 {
+  font: 400 30px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.section h3 {
+  font: 600 16px/1.3 var(--sans);
+  margin: 26px 0 10px;
+}
+
+p { max-width: 74ch; margin: 0 0 14px; }
+.lede { font: 400 20px/1.5 var(--serif); color: var(--ink-2); max-width: 66ch; }
+.small { font-size: 12.5px; color: var(--ink-3); max-width: 80ch; }
+.mono { font-family: var(--mono); }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+
+/* ------------------------------------------------------------------- stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  margin: 6px 0 0;
+}
+.stats > div { padding: 18px 18px 16px; border-right: 1px solid var(--rule-soft); }
+.stats > div:last-child { border-right: 0; }
+.stats dt {
+  font: 400 9.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.stats dd {
+  margin: 0;
+  font: 500 28px/1 var(--mono);
+  letter-spacing: -0.02em;
+}
+.stats dd span { font-size: 13px; color: var(--ink-3); }
+
+/* ---------------------------------------------------------------- exhibits */
+.exhibit {
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  margin: 18px 0 24px;
+}
+.exhibit__head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.exhibit__tag {
+  font: 500 9.5px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.exhibit__title { font: 600 13.5px/1.2 var(--sans); }
+.exhibit__body { padding: 20px 18px; }
+.exhibit__note {
+  padding: 10px 18px 14px;
+  font-size: 12px;
+  color: var(--ink-3);
+  border-top: 1px dashed var(--rule-soft);
+  max-width: none;
+}
+
+/* ------------------------------------------------------------------- bars */
+.bars { display: grid; gap: 7px; }
+.bar {
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr) 62px;
+  gap: 10px;
+  align-items: center;
+}
+.bar__name {
+  font: 500 10.5px/1.2 var(--mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar__track { height: 11px; background: var(--rule-soft); position: relative; }
+.bar__fill { display: block; height: 100%; width: var(--v, 0%); background: var(--cobalt); }
+.bar__val { font: 500 10.5px/1 var(--mono); text-align: right; color: var(--ink-2); }
+.bar--win .bar__fill { background: var(--amber); }
+.bar--win .bar__name { color: var(--ink); font-weight: 600; }
+.bar--neg .bar__fill { background: var(--red); }
+.bar--neg .bar__val { color: var(--red); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 14px;
+  font: 400 9.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; display: inline-block; }
+
+.pair { display: flex; flex-direction: column; gap: 2px; }
+.pair span { display: block; height: 5px; width: var(--v, 0%); }
+.pair__is { background: var(--cobalt-soft); border-left: 2px solid var(--cobalt); }
+.pair__oos { background: var(--cobalt); }
+
+/* ---------------------------------------------------------------- segments */
+.moe-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.moe-row__regime {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.moe-row__bar { display: flex; height: 26px; background: var(--rule-soft); }
+.moe-row__bar span {
+  width: calc(var(--v) * 1%);
+  height: 100%;
+  background: var(--c, var(--cobalt));
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font: 400 8.5px/1 var(--mono);
+  color: #fff;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.wf { margin: 4px 0 2px; }
+.wf__bar { display: flex; height: 38px; font: 500 10px/1 var(--mono); }
+.wf__bar span {
+  display: flex; align-items: center; padding: 0 10px;
+  overflow: hidden; white-space: nowrap;
+}
+.wf__is { width: 70%; background: var(--cobalt-soft); color: var(--ink); border-right: 2px solid var(--ink); }
+.wf__oos { width: 30%; background: var(--cobalt); color: #fff; }
+
+.regimes { display: flex; height: 30px; font: 500 10px/1 var(--mono); }
+.regimes span { display: flex; align-items: center; padding-left: 8px; color: #fff; overflow: hidden; white-space: nowrap; }
+.regimes .bull { width: 35%; background: var(--cobalt); }
+.regimes .bear { width: 34%; background: var(--ink); }
+.regimes .side { width: 31%; background: #8FA0A6; }
+
+/* ------------------------------------------------------------------ tables */
+.table-wrap { overflow-x: auto; }
+table.grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.grid th {
+  font: 500 9px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: left;
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--ink);
+  white-space: nowrap;
+}
+table.grid td { padding: 7px 8px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+table.grid tr.win td { background: var(--amber-soft); }
+table.grid tr.lose td { color: var(--red); }
+table.grid td.num, table.grid th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.grid td:first-child { font-family: var(--mono); font-size: 11.5px; }
+
+/* ----------------------------------------------------------------- experts */
+.experts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.expert {
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  padding: 16px 16px 12px;
+}
+.expert__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.expert h3 { margin: 0 0 4px; font: 600 15px/1.2 var(--sans); }
+.expert__key { font: 400 9px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.expert p { margin: 6px 0 10px; font-size: 12.5px; color: var(--ink-2); max-width: none; }
+.expert__genomes { font: 400 9.5px/1.5 var(--mono); color: var(--ink-3); }
+.expert__cite {
+  display: inline-block; margin-top: 8px;
+  font: 400 9px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--cobalt); border: 1px solid var(--cobalt); padding: 3px 6px;
+}
+
+/* ------------------------------------------------------------------ debate */
+.debate { display: grid; gap: 14px; }
+.turn { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; }
+.turn--def { border-left-color: var(--cobalt); }
+.turn--con { border-left-color: var(--red); }
+.turn__who { font: 500 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.turn__who b { color: var(--ink); }
+.turn__claim { margin: 3px 0 4px; font-size: 13px; max-width: none; }
+.turn__reply { font-size: 12.5px; color: var(--ink-3); margin: 0; max-width: none; }
+.turn__out {
+  font: 500 9px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+  margin-left: 6px;
+}
+.turn--def .turn__out { color: var(--cobalt); }
+.turn--con .turn__out { color: var(--red); }
+
+/* ---------------------------------------------------------------- verdict */
+.verdict {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 30px 30px 26px;
+  margin: 18px 0 22px;
+}
+.verdict__kicker { font: 400 9.5px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); margin: 0 0 10px; }
+.verdict h3 { font: 400 30px/1.1 var(--serif); margin: 0 0 6px; }
+.verdict__genome { font: 400 10.5px/1 var(--mono); letter-spacing: 0.08em; color: #8FA0A6; margin: 0 0 20px; }
+.verdict__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #2A3A42; border: 1px solid #2A3A42; margin-bottom: 18px; }
+.verdict__grid div { background: var(--ink); padding: 12px 12px 10px; }
+.verdict__grid dt { font: 400 8.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #8FA0A6; margin-bottom: 6px; }
+.verdict__grid dd { margin: 0; font: 500 20px/1 var(--mono); }
+.verdict p { color: #C9D3D6; font-size: 13px; max-width: 78ch; }
+.verdict p b { color: var(--paper); font-weight: 500; }
+.verdict__duels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.verdict__duels span { font: 400 9.5px/1 var(--mono); letter-spacing: 0.04em; border: 1px solid #2A3A42; padding: 5px 8px; color: #C9D3D6; }
+
+/* -------------------------------------------------------------------- misc */
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--rule-soft); position: relative; font-size: 13.5px; }
+.checks li::before { content: "→"; position: absolute; left: 0; color: var(--amber); }
+.checks li:last-child { border-bottom: 0; }
+
+.cmds { border: 1px solid var(--rule); background: var(--sheet); margin: 14px 0 20px; }
+.cmds__row { display: grid; grid-template-columns: 250px 1fr; gap: 14px; padding: 9px 14px; border-bottom: 1px solid var(--rule-soft); font-size: 12.5px; }
+.cmds__row:last-child { border-bottom: 0; }
+.cmds__row code { background: none; padding: 0; color: var(--ink); }
+.cmds__row span { color: var(--ink-3); }
+
+footer {
+  border-top: 1px solid var(--rule);
+  margin-top: 30px;
+  padding: 22px 0 46px;
+  font: 400 10px/1.7 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+footer p { max-width: none; margin: 2px 0; }
+
+/* inline SVG */
+.node rect { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.node__title { font: 700 15px var(--sans); fill: var(--ink); }
+.node__sub { font: 400 10.5px var(--mono); fill: var(--ink-3); }
+.node--hi rect { fill: var(--amber-soft); stroke: var(--ink); }
+.edge { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
+.edge--dash { stroke-dasharray: 4 4; }
+.edge__label { font: 400 9.5px var(--mono); fill: var(--ink-3); }
+.arrow-head { fill: var(--ink-3); }
+
+/* --------------------------------------------------------------- responsive */
+@media (max-width: 900px) {
+  .split, .experts { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats > div:nth-child(2) { border-right: 0; }
+  .stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--rule-soft); }
+  .bar { grid-template-columns: 120px minmax(0, 1fr) 54px; }
+  .verdict__grid { grid-template-columns: 1fr 1fr; }
+  .cmds__row { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* -------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; font-size: 12px; }
+  .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .exhibit, .expert, .verdict, .stats, .cmds { break-inside: avoid; }
+  .section { break-inside: auto; }
+  .section__head { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap">
+    <p class="cover__eyebrow">Research briefing · 18 December 2026</p>
+    <h1>Eight experts.<br>One arena.<br>One verdict.</h1>
+    <p class="cover__lede">
+      How a swarm of strategy agents searched sixteen variants of a swing-trading
+      system across 2,953 sessions of Indian small-cap history, argued about the
+      evidence, and produced a second paper desk.
+    </p>
+    <p class="cover__meta">
+      <span>Project <b>Swing Trading Agent</b></span>
+      <span>Universe <b>NSE / BSE small, mid, micro caps</b></span>
+      <span>Mode <b>Paper trading only</b></span>
+    </p>
+    <svg class="cover__line" viewBox="0 0 640 60" aria-hidden="true">
+      <path d="M0 52 H180 V40 H340 V26 H470 V12 H640"/>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================================================================ 01 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">01</span>
+      <h2>The starting point</h2>
+    </div>
+    <p class="lede">
+      The repo already ran a validated momentum strategy. The question was not
+      whether momentum works - it was which variation survives when an adversary
+      attacks it.
+    </p>
+    <p>
+      The existing paper desk (port 8000) buys strength near the 52-week high and
+      exits with a chandelier trailing stop. On the full universe from 2020 to
+      2026 it backtested at Sharpe 4.90, CAGR 59.5%, maximum drawdown -13.0%,
+      net of Indian delivery costs. Those numbers are optimistic: fills are
+      idealized and the yfinance history omits delisted losers.
+    </p>
+    <p>
+      A single backtest hides its regime dependence and never gets challenged.
+      So the next step was a system that proposes strategies, measures them all on
+      the same engine, and lets the agents attack each other's claims with data.
+    </p>
+  </section>
+
+  <!-- ================================================================ 02 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">02</span>
+      <h2>What the literature says</h2>
+    </div>
+    <p>
+      Every expert thesis is anchored in a published finding. These are the ones
+      that survived the reading - and the ones that cannot be tested with daily
+      prices alone.
+    </p>
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 1</span>
+        <span class="exhibit__title">Documented edges behind the eight theses</span>
+      </div>
+      <div class="exhibit__body table-wrap">
+        <table class="grid">
+          <thead>
+            <tr><th scope="col">Thesis</th><th scope="col">What the papers document</th><th scope="col">Key references</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Momentum</td><td>3–12 month winners keep winning (~1%/month in US data); in India profitable only at short horizons after costs.</td><td>Jegadeesh &amp; Titman 1993 · Wiest 2023 · Indian JCAR study</td></tr>
+            <tr><td>52-week high</td><td>Explains much of momentum; profitable in 18 of 20 markets; robust in India even after size controls.</td><td>George &amp; Hwang 2004 · Marshall &amp; Cahan 2010 · Raju 2023</td></tr>
+            <tr><td>Time-series momentum</td><td>Own past return predicts future return in all 58 futures studied; diversified Sharpe ≈ 1.</td><td>Moskowitz, Ooi &amp; Pedersen 2012</td></tr>
+            <tr><td>Residual momentum</td><td>Factor-adjusted residual profits are about twice total momentum's.</td><td>Blitz, Huij &amp; Martens 2011</td></tr>
+            <tr><td>Risk-managed momentum</td><td>Volatility scaling roughly doubles momentum's Sharpe and cuts crash risk.</td><td>Barroso &amp; Santa-Clara 2015 · Daniel &amp; Moskowitz 2016</td></tr>
+            <tr><td>Low volatility</td><td>High idiosyncratic-volatility stocks earn low returns; low-vol portfolios match the market with less risk.</td><td>Ang, Hodrick, Xing &amp; Zhang 2006 · Blitz &amp; van Vliet 2007</td></tr>
+            <tr><td>Short-term reversal</td><td>One-month returns reverse, concentrated in high-attention stocks.</td><td>Jegadeesh 1990 · Lehmann 1990 · Da, Liu &amp; Schaumburg 2013</td></tr>
+            <tr><td>Volume</td><td>High-volume winners continue; abnormal volume earns a premium where attention is scarce.</td><td>Lee &amp; Swaminathan 2000 · Gervais, Kaniel &amp; Mingelgrin 2001</td></tr>
+            <tr><td>Market state</td><td>Momentum pays after UP markets, not after DOWN markets; a 10-month MA filter cuts drawdowns.</td><td>Cooper, Gutierrez &amp; Hameed 2004 · Faber 2007</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="exhibit__note">
+        Documented but not testable here: post-earnings drift (Ball &amp; Brown 1968, Bernard &amp; Thomas 1989)
+        and value / quality (Fama–French, QMJ) need earnings and fundamental data the repo does not have.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================ 03 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">03</span>
+      <h2>The swarm</h2>
+    </div>
+    <p>
+      Eight agent processes, each with a thesis from the list above, its own
+      strategy genomes and its own priorities. The layers are deliberately
+      separated: measuring, arguing and ranking are different jobs.
+    </p>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 2</span>
+        <span class="exhibit__title">One run: data to desk</span>
+      </div>
+      <div class="exhibit__body">
+        <svg viewBox="0 0 1040 380" role="img" aria-label="Flow from the price cache through the feature panel, arena, expert proposals, debate, mixture-of-experts gate and judge to the breakout desk.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="arrow-head" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+          </defs>
+
+          <g class="node">
+            <rect x="20" y="40" width="220" height="80"/>
+            <text class="node__title" x="38" y="72">Price cache</text>
+            <text class="node__sub" x="38" y="94">4,133 symbols · parquet</text>
+          </g>
+          <g class="node">
+            <rect x="275" y="40" width="220" height="80"/>
+            <text class="node__title" x="293" y="72">Feature panel</text>
+            <text class="node__sub" x="293" y="94">30+ factors · regimes</text>
+          </g>
+          <g class="node">
+            <rect x="530" y="40" width="220" height="80"/>
+            <text class="node__title" x="548" y="72">Arena</text>
+            <text class="node__sub" x="548" y="94">16 genomes × engine</text>
+          </g>
+          <g class="node">
+            <rect x="785" y="40" width="220" height="80"/>
+            <text class="node__title" x="803" y="72">Expert proposals</text>
+            <text class="node__sub" x="803" y="94">8 theses · 16 genomes</text>
+          </g>
+
+          <g class="node">
+            <rect x="785" y="250" width="220" height="80"/>
+            <text class="node__title" x="803" y="282">Debate</text>
+            <text class="node__sub" x="803" y="304">cross-exam · 2 rounds</text>
+          </g>
+          <g class="node">
+            <rect x="530" y="250" width="220" height="80"/>
+            <text class="node__title" x="548" y="282">MoE gate</text>
+            <text class="node__sub" x="548" y="304">weights per regime</text>
+          </g>
+          <g class="node">
+            <rect x="275" y="250" width="220" height="80"/>
+            <text class="node__title" x="293" y="282">Judge + verdict</text>
+            <text class="node__sub" x="293" y="304">duels · rationale</text>
+          </g>
+          <g class="node node--hi">
+            <rect x="20" y="250" width="220" height="80"/>
+            <text class="node__title" x="38" y="282">Breakout desk</text>
+            <text class="node__sub" x="38" y="304">paper book · UI :8001</text>
+          </g>
+
+          <line class="edge" x1="240" y1="80" x2="275" y2="80" marker-end="url(#arrow)"/>
+          <line class="edge" x1="495" y1="80" x2="530" y2="80" marker-end="url(#arrow)"/>
+          <line class="edge" x1="750" y1="80" x2="785" y2="80" marker-end="url(#arrow)"/>
+          <line class="edge" x1="895" y1="120" x2="895" y2="250" marker-end="url(#arrow)"/>
+          <line class="edge" x1="785" y1="290" x2="750" y2="290" marker-end="url(#arrow)"/>
+          <line class="edge" x1="530" y1="290" x2="495" y2="290" marker-end="url(#arrow)"/>
+          <line class="edge" x1="275" y1="290" x2="240" y2="290" marker-end="url(#arrow)"/>
+
+          <text class="edge__label" x="244" y="72">loads</text>
+          <text class="edge__label" x="499" y="72">features</text>
+          <text class="edge__label" x="754" y="72">16 genomes</text>
+          <text class="edge__label" x="905" y="190">8 proposals</text>
+          <text class="edge__label" x="722" y="282">2 rounds</text>
+          <text class="edge__label" x="467" y="282">regime weights</text>
+          <text class="edge__label" x="212" y="282">duels + rationale</text>
+        </svg>
+      </div>
+      <p class="exhibit__note">
+        All layers are pure Python and deterministic: the same data and seed give
+        the same debate and the same verdict. No language model and no network
+        call is involved in a decision.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================ 04 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">04</span>
+      <h2>The expert roster</h2>
+    </div>
+    <p>
+      Each expert is a thesis, a set of testable genomes and a focus map saying
+      which flaws it cares about. Two experts with the same evidence raise
+      different objections - that is the point of a swarm.
+    </p>
+    <div class="experts">
+      <article class="expert">
+        <div class="expert__top"><h3>Momentum Purist</h3><span class="expert__key">momentum</span></div>
+        <p>Relative strength persists for months because information diffuses slowly.</p>
+        <div class="expert__genomes">3m relative strength · 6m momentum</div>
+        <span class="expert__cite">Jegadeesh &amp; Titman 1993</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Breakout Hunter</h3><span class="expert__key">breakout</span></div>
+        <p>Near the 52-week high there is no overhead supply, and anchoring slows the adjustment through it.</p>
+        <div class="expert__genomes">52-week breakout · Donchian-55</div>
+        <span class="expert__cite">George &amp; Hwang 2004</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Trend Rider</h3><span class="expert__key">trend</span></div>
+        <p>An asset's own past return predicts its future return; the 200-day filter decides when to ride.</p>
+        <div class="expert__genomes">12-1 TSMOM · 6m TSMOM with MA exit</div>
+        <span class="expert__cite">Moskowitz, Ooi &amp; Pedersen 2012</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Low-Vol Sentinel</h3><span class="expert__key">lowvol</span></div>
+        <p>The market underpays high-volatility stocks; calm uptrends compound better.</p>
+        <div class="expert__genomes">Low-vol quality · calm relative strength</div>
+        <span class="expert__cite">Ang et al. 2006</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Reversal Sniper</h3><span class="expert__key">reversal</span></div>
+        <p>Over days to weeks, recent losers bounce - inside a long-term uptrend that overshoot is a discount.</p>
+        <div class="expert__genomes">MA50 pullback · dip in uptrend</div>
+        <span class="expert__cite">Jegadeesh 1990</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Volume Scout</h3><span class="expert__key">volume</span></div>
+        <p>Abnormal volume is the footprint of informed demand, strongest where attention is scarce.</p>
+        <div class="expert__genomes">Volume thrust · surge in relative strength</div>
+        <span class="expert__cite">Lee &amp; Swaminathan 2000</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Risk Manager</h3><span class="expert__key">riskmanaged</span></div>
+        <p>Momentum crashes when volatility spikes; inverse-vol scaling cuts the left tail.</p>
+        <div class="expert__genomes">Vol-scaled momentum · low-vol 6m winners</div>
+        <span class="expert__cite">Barroso &amp; Santa-Clara 2015</span>
+      </article>
+      <article class="expert">
+        <div class="expert__top"><h3>Regime Oracle</h3><span class="expert__key">regime</span></div>
+        <p>Every edge is conditional; breadth and the 200-day trend say when momentum pays.</p>
+        <div class="expert__genomes">Momentum not-in-bear · bull only</div>
+        <span class="expert__cite">Faber 2007</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================================================================ 05 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">05</span>
+      <h2>How a genome is judged</h2>
+    </div>
+    <p>
+      Every genome runs through the same engine, cost model and exit rules as
+      the live desk: signals on the close, entries at the next open, stops tested
+      against the next bar. One run is then sliced honestly.
+    </p>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 3</span>
+        <span class="exhibit__title">Walk-forward split of 2,953 sessions</span>
+      </div>
+      <div class="exhibit__body">
+        <div class="wf">
+          <div class="wf__bar">
+            <span class="wf__is">in-sample · 2015 → 18 May 2023</span>
+            <span class="wf__oos">out-of-sample · 2023 → 2026</span>
+          </div>
+        </div>
+      </div>
+      <p class="exhibit__note">
+        The strategy is frozen before the split: no parameter is re-fitted on the
+        out-of-sample slice. It is a metric, not a second fitting pass.
+      </p>
+    </div>
+
+    <ul class="checks">
+      <li><b>Return and risk</b> - Sharpe, CAGR, maximum drawdown, profit factor, expectancy, trade count.</li>
+      <li><b>Survival</b> - in-sample vs out-of-sample Sharpe, per-year P&amp;L, share of positive years.</li>
+      <li><b>Regime attribution</b> - Sharpe and return per bull / sideways / bear session, so a one-regime bet is visible.</li>
+      <li><b>Concentration</b> - how much of gross profit the single best trade produced.</li>
+    </ul>
+  </section>
+
+  <!-- ================================================================ 06 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">06</span>
+      <h2>The arena results</h2>
+    </div>
+    <p>
+      Sixteen genomes, 1,171 sampled symbols, 2,953 sessions, one engine. The
+      bars are full-period Sharpe; the table keeps the out-of-sample slice and
+      the drawdown honest.
+    </p>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 4</span>
+        <span class="exhibit__title">Full-period Sharpe by genome</span>
+      </div>
+      <div class="exhibit__body">
+        <div class="bars">
+          <div class="bar bar--win"><span class="bar__name">breakout.donchian</span><span class="bar__track"><span class="bar__fill" style="--v:100%"></span></span><span class="bar__val">5.97</span></div>
+          <div class="bar"><span class="bar__name">lowvol.quality</span><span class="bar__track"><span class="bar__fill" style="--v:76.5%"></span></span><span class="bar__val">4.57</span></div>
+          <div class="bar"><span class="bar__name">riskmanaged.rm_mom</span><span class="bar__track"><span class="bar__fill" style="--v:63.1%"></span></span><span class="bar__val">3.77</span></div>
+          <div class="bar"><span class="bar__name">breakout.break_52w</span><span class="bar__track"><span class="bar__fill" style="--v:62.8%"></span></span><span class="bar__val">3.75</span></div>
+          <div class="bar"><span class="bar__name">riskmanaged.rm_6m</span><span class="bar__track"><span class="bar__fill" style="--v:58.0%"></span></span><span class="bar__val">3.46</span></div>
+          <div class="bar"><span class="bar__name">regime.not_bear</span><span class="bar__track"><span class="bar__fill" style="--v:57.0%"></span></span><span class="bar__val">3.40</span></div>
+          <div class="bar"><span class="bar__name">momentum.mom_rs</span><span class="bar__track"><span class="bar__fill" style="--v:55.4%"></span></span><span class="bar__val">3.31</span></div>
+          <div class="bar"><span class="bar__name">regime.bull_only</span><span class="bar__track"><span class="bar__fill" style="--v:54.9%"></span></span><span class="bar__val">3.28</span></div>
+          <div class="bar"><span class="bar__name">volume.thrust</span><span class="bar__track"><span class="bar__fill" style="--v:49.9%"></span></span><span class="bar__val">2.98</span></div>
+          <div class="bar"><span class="bar__name">momentum.mom_6m</span><span class="bar__track"><span class="bar__fill" style="--v:48.4%"></span></span><span class="bar__val">2.89</span></div>
+          <div class="bar"><span class="bar__name">trend.tsmom_ma_exit</span><span class="bar__track"><span class="bar__fill" style="--v:39.9%"></span></span><span class="bar__val">2.38</span></div>
+          <div class="bar"><span class="bar__name">trend.tsmom_12</span><span class="bar__track"><span class="bar__fill" style="--v:31.5%"></span></span><span class="bar__val">1.88</span></div>
+          <div class="bar"><span class="bar__name">lowvol.calm</span><span class="bar__track"><span class="bar__fill" style="--v:27.6%"></span></span><span class="bar__val">1.65</span></div>
+          <div class="bar"><span class="bar__name">volume.surge_rs</span><span class="bar__track"><span class="bar__fill" style="--v:17.3%"></span></span><span class="bar__val">1.03</span></div>
+          <div class="bar"><span class="bar__name">reversal.pullback_ma50</span><span class="bar__track"><span class="bar__fill" style="--v:1.5%"></span></span><span class="bar__val">0.09</span></div>
+          <div class="bar bar--neg"><span class="bar__name">reversal.dip_in_uptrend</span><span class="bar__track"><span class="bar__fill" style="--v:2%"></span></span><span class="bar__val">-0.40</span></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--amber)"></i>winner</span>
+          <span><i style="background:var(--cobalt)"></i>positive</span>
+          <span><i style="background:var(--red)"></i>negative</span>
+        </div>
+      </div>
+      <p class="exhibit__note">
+        Source: data/swarm/full_2015_1200_v2/evidence.json. Sharpes are computed
+        from daily paper NAV, net of modelled costs.
+      </p>
+    </div>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 5</span>
+        <span class="exhibit__title">Full scorecard, sorted by Sharpe</span>
+      </div>
+      <div class="exhibit__body table-wrap">
+        <table class="grid">
+          <thead>
+            <tr><th scope="col">Genome</th><th class="num" scope="col">Sharpe</th><th class="num" scope="col">In-sample</th><th class="num" scope="col">Out-of-sample</th><th class="num" scope="col">CAGR</th><th class="num" scope="col">Max DD</th><th class="num" scope="col">Profit factor</th><th class="num" scope="col">Trades</th></tr>
+          </thead>
+          <tbody>
+            <tr class="win"><td>breakout.donchian</td><td class="num">5.97</td><td class="num">6.41</td><td class="num">6.63</td><td class="num">43.7%</td><td class="num">-5.6%</td><td class="num">27.7</td><td class="num">411</td></tr>
+            <tr><td>lowvol.quality</td><td class="num">4.57</td><td class="num">5.06</td><td class="num">4.22</td><td class="num">40.1%</td><td class="num">-12.2%</td><td class="num">12.8</td><td class="num">557</td></tr>
+            <tr><td>riskmanaged.rm_mom</td><td class="num">3.77</td><td class="num">4.10</td><td class="num">7.01</td><td class="num">42.7%</td><td class="num">-25.6%</td><td class="num">11.4</td><td class="num">657</td></tr>
+            <tr><td>breakout.break_52w</td><td class="num">3.75</td><td class="num">4.04</td><td class="num">7.02</td><td class="num">48.9%</td><td class="num">-18.4%</td><td class="num">28.8</td><td class="num">490</td></tr>
+            <tr><td>riskmanaged.rm_6m</td><td class="num">3.46</td><td class="num">3.56</td><td class="num">6.08</td><td class="num">37.8%</td><td class="num">-41.5%</td><td class="num">8.1</td><td class="num">600</td></tr>
+            <tr><td>regime.not_bear</td><td class="num">3.40</td><td class="num">3.60</td><td class="num">6.54</td><td class="num">41.6%</td><td class="num">-29.2%</td><td class="num">11.7</td><td class="num">573</td></tr>
+            <tr><td>momentum.mom_rs</td><td class="num">3.31</td><td class="num">3.46</td><td class="num">6.91</td><td class="num">45.1%</td><td class="num">-26.8%</td><td class="num">11.2</td><td class="num">757</td></tr>
+            <tr><td>regime.bull_only</td><td class="num">3.28</td><td class="num">3.26</td><td class="num">8.11</td><td class="num">39.7%</td><td class="num">-28.8%</td><td class="num">18.1</td><td class="num">324</td></tr>
+            <tr><td>volume.thrust</td><td class="num">2.98</td><td class="num">3.26</td><td class="num">4.76</td><td class="num">42.1%</td><td class="num">-23.1%</td><td class="num">12.3</td><td class="num">571</td></tr>
+            <tr><td>momentum.mom_6m</td><td class="num">2.89</td><td class="num">3.09</td><td class="num">6.58</td><td class="num">42.0%</td><td class="num">-50.9%</td><td class="num">7.2</td><td class="num">816</td></tr>
+            <tr><td>trend.tsmom_ma_exit</td><td class="num">2.38</td><td class="num">2.37</td><td class="num">5.67</td><td class="num">36.9%</td><td class="num">-40.0%</td><td class="num">3.7</td><td class="num">1,120</td></tr>
+            <tr><td>trend.tsmom_12</td><td class="num">1.88</td><td class="num">1.86</td><td class="num">5.44</td><td class="num">38.2%</td><td class="num">-52.3%</td><td class="num">4.7</td><td class="num">834</td></tr>
+            <tr><td>lowvol.calm</td><td class="num">1.65</td><td class="num">1.80</td><td class="num">5.31</td><td class="num">41.6%</td><td class="num">-37.4%</td><td class="num">18.1</td><td class="num">454</td></tr>
+            <tr><td>volume.surge_rs</td><td class="num">1.03</td><td class="num">1.07</td><td class="num">2.70</td><td class="num">25.2%</td><td class="num">-65.4%</td><td class="num">1.9</td><td class="num">1,027</td></tr>
+            <tr class="lose"><td>reversal.pullback_ma50</td><td class="num">0.09</td><td class="num">-0.13</td><td class="num">0.96</td><td class="num">-2.5%</td><td class="num">-84.7%</td><td class="num">1.0</td><td class="num">609</td></tr>
+            <tr class="lose"><td>reversal.dip_in_uptrend</td><td class="num">-0.40</td><td class="num">-0.48</td><td class="num">0.00</td><td class="num">-11.1%</td><td class="num">-85.5%</td><td class="num">0.9</td><td class="num">355</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="exhibit__note">
+        The reversal family is the honest failure: buying dips without a proper
+        exit produced -85% drawdowns. The swarm kept it, ranked it last and
+        removed it from the routing.
+      </p>
+    </div>
+
+    <div class="split">
+      <div class="exhibit">
+        <div class="exhibit__head">
+          <span class="exhibit__tag">Exhibit 6</span>
+          <span class="exhibit__title">Drawdown: the cost of the return</span>
+        </div>
+        <div class="exhibit__body">
+          <div class="bars">
+            <div class="bar bar--win"><span class="bar__name">breakout.donchian</span><span class="bar__track"><span class="bar__fill" style="--v:6.6%"></span></span><span class="bar__val">-5.6%</span></div>
+            <div class="bar"><span class="bar__name">lowvol.quality</span><span class="bar__track"><span class="bar__fill" style="--v:14.4%"></span></span><span class="bar__val">-12.2%</span></div>
+            <div class="bar"><span class="bar__name">volume.thrust</span><span class="bar__track"><span class="bar__fill" style="--v:27.2%"></span></span><span class="bar__val">-23.1%</span></div>
+            <div class="bar"><span class="bar__name">riskmanaged.rm_mom</span><span class="bar__track"><span class="bar__fill" style="--v:30.3%"></span></span><span class="bar__val">-25.6%</span></div>
+            <div class="bar"><span class="bar__name">momentum.mom_rs</span><span class="bar__track"><span class="bar__fill" style="--v:31.7%"></span></span><span class="bar__val">-26.8%</span></div>
+            <div class="bar"><span class="bar__name">regime.bull_only</span><span class="bar__track"><span class="bar__fill" style="--v:34.0%"></span></span><span class="bar__val">-28.8%</span></div>
+            <div class="bar"><span class="bar__name">trend.tsmom_ma_exit</span><span class="bar__track"><span class="bar__fill" style="--v:47.2%"></span></span><span class="bar__val">-40.0%</span></div>
+            <div class="bar bar--neg"><span class="bar__name">reversal.pullback_ma50</span><span class="bar__track"><span class="bar__fill" style="--v:100%"></span></span><span class="bar__val">-84.7%</span></div>
+          </div>
+        </div>
+        <p class="exhibit__note">Maximum peak-to-trough decline of the paper NAV.</p>
+      </div>
+
+      <div class="exhibit">
+        <div class="exhibit__head">
+          <span class="exhibit__tag">Exhibit 7</span>
+          <span class="exhibit__title">In-sample vs out-of-sample Sharpe</span>
+        </div>
+        <div class="exhibit__body">
+          <div class="bars">
+            <div class="bar"><span class="bar__name">breakout.donchian</span><span class="pair"><span class="pair__is" style="--v:79%"></span><span class="pair__oos" style="--v:82%"></span></span><span class="bar__val">6.4 / 6.6</span></div>
+            <div class="bar"><span class="bar__name">lowvol.quality</span><span class="pair"><span class="pair__is" style="--v:62%"></span><span class="pair__oos" style="--v:52%"></span></span><span class="bar__val">5.1 / 4.2</span></div>
+            <div class="bar"><span class="bar__name">riskmanaged.rm_mom</span><span class="pair"><span class="pair__is" style="--v:51%"></span><span class="pair__oos" style="--v:86%"></span></span><span class="bar__val">4.1 / 7.0</span></div>
+            <div class="bar"><span class="bar__name">momentum.mom_rs</span><span class="pair"><span class="pair__is" style="--v:43%"></span><span class="pair__oos" style="--v:85%"></span></span><span class="bar__val">3.5 / 6.9</span></div>
+            <div class="bar"><span class="bar__name">regime.bull_only</span><span class="pair"><span class="pair__is" style="--v:40%"></span><span class="pair__oos" style="--v:100%"></span></span><span class="bar__val">3.3 / 8.1</span></div>
+            <div class="bar"><span class="bar__name">volume.thrust</span><span class="pair"><span class="pair__is" style="--v:40%"></span><span class="pair__oos" style="--v:59%"></span></span><span class="bar__val">3.3 / 4.8</span></div>
+            <div class="bar"><span class="bar__name">trend.tsmom_ma_exit</span><span class="pair"><span class="pair__is" style="--v:29%"></span><span class="pair__oos" style="--v:70%"></span></span><span class="bar__val">2.4 / 5.7</span></div>
+            <div class="bar bar--neg"><span class="bar__name">reversal.pullback_ma50</span><span class="pair"><span class="pair__is" style="--v:0%"></span><span class="pair__oos" style="--v:12%"></span></span><span class="bar__val">-0.1 / 1.0</span></div>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--cobalt-soft);border-left:2px solid var(--cobalt)"></i>in-sample</span>
+            <span><i style="background:var(--cobalt)"></i>out-of-sample</span>
+          </div>
+        </div>
+        <p class="exhibit__note">
+          Out-of-sample numbers are flattered by the 2023–2026 bull run in Indian
+          small caps; they are a robustness check, not a pristine forecast.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 07 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">07</span>
+      <h2>The debate</h2>
+    </div>
+    <p>
+      A round is simultaneous: every expert inspects the same snapshot, raises
+      its strongest falsifiable objections - weighted by what it personally
+      cares about - and only then are the responses applied. Nobody reacts to a
+      rebuttal before it is spoken.
+    </p>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 8</span>
+        <span class="exhibit__title">The cross-examination loop</span>
+      </div>
+      <div class="exhibit__body">
+        <svg viewBox="0 0 1040 150" role="img" aria-label="Loop: propose, challenge, rebut or revise, score, then a second round.">
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="arrow-head" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+          </defs>
+          <g class="node">
+            <rect x="20" y="48" width="200" height="54"/>
+            <text class="node__title" x="36" y="72">Propose</text>
+            <text class="node__sub" x="36" y="90">thesis + genome</text>
+          </g>
+          <g class="node">
+            <rect x="280" y="48" width="200" height="54"/>
+            <text class="node__title" x="296" y="72">Challenge</text>
+            <text class="node__sub" x="296" y="90">evidence-based attack</text>
+          </g>
+          <g class="node">
+            <rect x="540" y="48" width="200" height="54"/>
+            <text class="node__title" x="556" y="72">Rebut or revise</text>
+            <text class="node__sub" x="556" y="90">defend, concede, rotate</text>
+          </g>
+          <g class="node">
+            <rect x="800" y="48" width="200" height="54"/>
+            <text class="node__title" x="816" y="72">Score</text>
+            <text class="node__sub" x="816" y="90">updates the ranking</text>
+          </g>
+          <line class="edge" x1="220" y1="75" x2="280" y2="75" marker-end="url(#arrow2)"/>
+          <line class="edge" x1="480" y1="75" x2="540" y2="75" marker-end="url(#arrow2)"/>
+          <line class="edge" x1="740" y1="75" x2="800" y2="75" marker-end="url(#arrow2)"/>
+          <path class="edge edge--dash" d="M900,44 C900,12 380,12 380,44" marker-end="url(#arrow2)"/>
+          <text class="edge__label" x="608" y="14">second round: only unanswered questions</text>
+        </svg>
+      </div>
+      <p class="exhibit__note">
+        Challenge rules are measurements, not opinions: out-of-sample decay,
+        regime dependence, drawdown vs cohort, trade count, NAV correlation,
+        profit concentration. Each fires with a severity and a number.
+      </p>
+    </div>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 9</span>
+        <span class="exhibit__title">Transcript, verbatim (round 1)</span>
+      </div>
+      <div class="exhibit__body debate">
+        <div class="turn turn--con">
+          <p class="turn__who"><b>lowvol</b> → <b>reversal</b> · tail_risk <span class="turn__out">conceded</span></p>
+          <p class="turn__claim">"Max drawdown -85% against a cohort median of -26% - the return does not pay for the risk."</p>
+          <p class="turn__reply">"I concede the tail: recovery factor -0.03 against a median 1.68. I keep the strategy but lose this exchange."</p>
+        </div>
+        <div class="turn turn--con">
+          <p class="turn__who"><b>lowvol</b> → <b>trend</b> · tail_risk <span class="turn__out">conceded</span></p>
+          <p class="turn__claim">"Max drawdown -40% against a cohort median of -26% - the return does not pay for the risk."</p>
+          <p class="turn__reply">"I concede the tail: recovery factor 0.92 against a median 1.68. I keep the strategy but lose this exchange."</p>
+        </div>
+        <div class="turn turn--def">
+          <p class="turn__who"><b>trend</b> → <b>regime</b> · regime_fragile <span class="turn__out">defended</span></p>
+          <p class="turn__claim">"55% of your net return came from the bull regime; your bear-regime Sharpe is 1.96."</p>
+          <p class="turn__reply">"A second regime also paid (1.31 vs 2.33); the edge is not one regime."</p>
+        </div>
+      </div>
+      <p class="exhibit__note">
+        The moderator caps pile-ons per target, never repeats an answered
+        question, and gives every proposal its strongest objection before anyone
+        gets a second one.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================ 08 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">08</span>
+      <h2>The mixture-of-experts gate</h2>
+    </div>
+    <p>
+      Each expert's Sharpe per regime becomes a softmax weight per regime,
+      shrunk 30% toward equal weight so one lucky regime cannot silence the
+      rest. The routing table is the answer to "who should speak when the market
+      is in this state".
+    </p>
+
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 10</span>
+        <span class="exhibit__title">Routing weights by regime</span>
+      </div>
+      <div class="exhibit__body">
+        <div class="moe-row">
+          <span class="moe-row__regime">bull</span>
+          <div class="moe-row__bar">
+            <span style="--v:33.02; --c:#1647C9">breakout</span>
+            <span style="--v:14.10; --c:#3F6BD8">lowvol</span>
+            <span style="--v:13.38; --c:#5D82E0">riskmanaged</span>
+            <span style="--v:11.02; --c:#DE9400">regime</span>
+            <span style="--v:8.63; --c:#7C9BFF"></span>
+            <span style="--v:7.90; --c:#91A3B8"></span>
+            <span style="--v:7.50; --c:#4C6570"></span>
+            <span style="--v:4.46; --c:#C4CED2"></span>
+          </div>
+        </div>
+        <div class="moe-row">
+          <span class="moe-row__regime">sideways</span>
+          <div class="moe-row__bar">
+            <span style="--v:31.09; --c:#1647C9">breakout</span>
+            <span style="--v:15.98; --c:#3F6BD8">lowvol</span>
+            <span style="--v:12.18; --c:#7C9BFF">momentum</span>
+            <span style="--v:11.51; --c:#DE9400">regime</span>
+            <span style="--v:11.51; --c:#5D82E0"></span>
+            <span style="--v:7.11; --c:#91A3B8"></span>
+            <span style="--v:5.99; --c:#4C6570"></span>
+            <span style="--v:4.64; --c:#C4CED2"></span>
+          </div>
+        </div>
+        <div class="moe-row">
+          <span class="moe-row__regime">bear</span>
+          <div class="moe-row__bar">
+            <span style="--v:31.89; --c:#1647C9">breakout</span>
+            <span style="--v:16.02; --c:#3F6BD8">lowvol</span>
+            <span style="--v:12.54; --c:#5D82E0">riskmanaged</span>
+            <span style="--v:11.85; --c:#4C6570">volume</span>
+            <span style="--v:8.86; --c:#7C9BFF"></span>
+            <span style="--v:7.59; --c:#DE9400"></span>
+            <span style="--v:6.72; --c:#91A3B8"></span>
+            <span style="--v:4.53; --c:#C4CED2"></span>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#1647C9"></i>breakout</span>
+          <span><i style="background:#3F6BD8"></i>lowvol</span>
+          <span><i style="background:#5D82E0"></i>riskmanaged</span>
+          <span><i style="background:#DE9400"></i>regime</span>
+          <span><i style="background:#7C9BFF"></i>momentum</span>
+          <span><i style="background:#91A3B8"></i>trend</span>
+          <span><i style="background:#4C6570"></i>volume</span>
+          <span><i style="background:#C4CED2"></i>reversal</span>
+        </div>
+      </div>
+      <p class="exhibit__note">
+        Source: gate.json of the same run. Breakout leads everywhere, but never
+        above a third of the weight - the shrinkage does its job.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================ 09 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">09</span>
+      <h2>The verdict</h2>
+    </div>
+
+    <div class="verdict">
+      <p class="verdict__kicker">Winner · judge's verdict</p>
+      <h3>Breakout Hunter</h3>
+      <p class="verdict__genome">Genome breakout.donchian · 55-day Donchian breakout · trailing 3×ATR(22) exit</p>
+      <dl class="verdict__grid">
+        <div><dt>Sharpe</dt><dd>5.97</dd></div>
+        <div><dt>Out-of-sample</dt><dd>6.63</dd></div>
+        <div><dt>CAGR</dt><dd>43.7%</dd></div>
+        <div><dt>Max drawdown</dt><dd>-5.6%</dd></div>
+        <div><dt>Profit factor</dt><dd>27.7</dd></div>
+        <div><dt>Trades</dt><dd>411</dd></div>
+        <div><dt>Positive years</dt><dd>12/12</dd></div>
+        <div><dt>Exposure</dt><dd>18%</dd></div>
+      </dl>
+      <p>
+        <b>Why it should keep working:</b> near a 55-day high there is no
+        overhead supply of trapped sellers, and anchoring makes the market
+        adjust through the old high slowly. The evidence agrees: positive in
+        every year, and a Sharpe of <b>7.04 in bull</b>, <b>4.89 sideways</b>
+        and <b>6.29 in bear</b> sessions. The edge is not one regime.
+      </p>
+      <div class="verdict__duels">
+        <span>vs lowvol · 4-0 dimensions</span>
+        <span>vs regime · 4-0 dimensions</span>
+        <span>lowvol vs regime · 2-2</span>
+        <span>confidence · 67% of duel points</span>
+      </div>
+    </div>
+
+    <p>
+      The runner-up was the low-volatility expert at 0.937 of the winner's
+      composite score. The two agreed on almost everything except risk: the
+      winner takes 411 trades with an 18% average exposure and the smallest
+      drawdown in the field, the runner-up 557 trades with a quarter of the book
+      invested.
+    </p>
+  </section>
+
+  <!-- ================================================================ 10 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">10</span>
+      <h2>From research to a second desk</h2>
+    </div>
+    <p>
+      The winner now drives its own paper-trading desk - a separate book, a
+      separate UI, the same after-hours rhythm as the original.
+    </p>
+    <dl class="stats">
+      <div><dt>Second UI</dt><dd>8001</dd></div>
+      <div><dt>Own paper book</dt><dd>1 <span>SQLite file</span></dd></div>
+      <div><dt>Slots</dt><dd>5 × ₹15k</dd></div>
+      <div><dt>Pinned genome</dt><dd>donchian</dd></div>
+    </dl>
+
+    <h3>What runs where</h3>
+    <ul class="checks">
+      <li><b>Shared market layer</b> - one price cache and one sync state; the desk mirrors them into its own book.</li>
+      <li><b>Separate paper book</b> - data/swarm_desk.db: signals, trades, marks, equity, cash. The two strategies never mix results.</li>
+      <li><b>After-hours workflow</b> - swarm-scan stores next-day plans; swarm-track fills the open, ratchets stops and marks the book.</li>
+      <li><b>Four pages</b> - Today, Tracker, Performance, Strategy (genome dossier, arena evidence, routing, last verdict).</li>
+    </ul>
+
+    <h3>The single command</h3>
+    <div class="cmds">
+      <div class="cmds__row"><code>.\start.ps1</code><span>Starts both web desks (8000 and 8001) and opens them.</span></div>
+      <div class="cmds__row"><code>.\start.ps1 -Daily</code><span>Also syncs prices, scans and replays both desks first.</span></div>
+      <div class="cmds__row"><code>.\start.ps1 -Stop</code><span>Stops both web desks.</span></div>
+      <div class="cmds__row"><code>python -m sta swarm --start 2015-01-01 --limit 1200 --rounds 2 --latest</code><span>Re-runs the strategy search and the routing.</span></div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 11 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">11</span>
+      <h2>Tonight's queue</h2>
+    </div>
+    <p>
+      From the 17 December close, the breakout desk queued ten plans for the
+      next open. Five slots exist, so the five best scores would fill.
+    </p>
+    <div class="exhibit">
+      <div class="exhibit__head">
+        <span class="exhibit__tag">Exhibit 11</span>
+        <span class="exhibit__title">Top five queued plans, 17 Dec 2026</span>
+      </div>
+      <div class="exhibit__body table-wrap">
+        <table class="grid">
+          <thead><tr><th scope="col">Symbol</th><th class="num" scope="col">Score</th><th class="num" scope="col">Close</th><th class="num" scope="col">Qty</th><th class="num" scope="col">Stop</th><th class="num" scope="col">Risk</th></tr></thead>
+          <tbody>
+            <tr><td>PERVASIVE.BO</td><td class="num">0.89</td><td class="num">42.97</td><td class="num">349</td><td class="num">38.67</td><td class="num">₹1,500</td></tr>
+            <tr><td>ONELIFECAP.BO</td><td class="num">0.81</td><td class="num">71.94</td><td class="num">208</td><td class="num">64.75</td><td class="num">₹1,496</td></tr>
+            <tr><td>CMXLTD.BO</td><td class="num">0.79</td><td class="num">49.56</td><td class="num">302</td><td class="num">44.60</td><td class="num">₹1,497</td></tr>
+            <tr><td>MANAKSIA.BO</td><td class="num">0.79</td><td class="num">78.53</td><td class="num">191</td><td class="num">70.68</td><td class="num">₹1,500</td></tr>
+            <tr><td>GRANDOAK.BO</td><td class="num">0.78</td><td class="num">50.61</td><td class="num">296</td><td class="num">45.55</td><td class="num">₹1,498</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="exhibit__note">
+        Plans, not fills: the entry is the next session's open and the quantity
+        is recomputed from it. Paper trading only - no order reaches an exchange.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================ 12 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">12</span>
+      <h2>Honest limits</h2>
+    </div>
+    <ul class="checks">
+      <li><b>Survivorship bias</b> - yfinance history omits delisted losers, so every expert inherits an upward bias.</li>
+      <li><b>Idealized fills</b> - stops fill at the stop price, entries at the open. Absolute Sharpes are optimistic; the ranking is the usable signal.</li>
+      <li><b>The OOS slice is used in the final ranking</b> - it is a robustness check, not a pristine holdout.</li>
+      <li><b>Regime labels come from the sampled universe</b>, not from Nifty, so they describe this tradeable set.</li>
+      <li><b>The agents are deterministic reasoners</b> over evidence, not language models: they cannot invent a hypothesis outside the genomes they were given.</li>
+      <li><b>No fundamentals</b> locally, so earnings drift, value and quality theses are documented but untested.</li>
+    </ul>
+  </section>
+
+  <!-- ================================================================ 13 -->
+  <section class="section">
+    <div class="section__head">
+      <span class="section__num">13</span>
+      <h2>Appendix: reproduce it</h2>
+    </div>
+    <div class="cmds">
+      <div class="cmds__row"><code>python -m sta swarm --start 2015-01-01 --limit 1200 --rounds 2 --latest</code><span>Full search, debate and routing (~20 min on the full sample).</span></div>
+      <div class="cmds__row"><code>python -m pytest tests -q</code><span>133 tests, offline.</span></div>
+      <div class="cmds__row"><code>python -m sta swarm-web</code><span>Breakout desk UI on 127.0.0.1:8001.</span></div>
+      <div class="cmds__row"><code>python -m sta web</code><span>Original paper desk on 127.0.0.1:8000.</span></div>
+    </div>
+    <p class="small">
+      Figures come from data/swarm/full_2015_1200_v2 (evidence.json, gate.json,
+      verdict.json) and the two paper books (data/app.db, data/swarm_desk.db).
+      The arena sample was 1,171 symbols of the 4,133-symbol universe,
+      2015-01-01 to 2026-12-17.
+    </p>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>Swing Trading Agent · Strategy swarm research briefing · 18 December 2026</p>
+  <p>Paper trading and research only. Nothing here is investment advice or a broker connection.</p>
+  <p>Self-contained document: no external fonts, scripts or images.</p>
+</footer>
+
+</body>
+</html>

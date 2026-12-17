@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}
+
+{% block content %}
+<header class="pagehead">
+  <h1>Performance</h1>
+  <span class="count">{{ equity | length }} session{{ "" if equity | length == 1 else "s" }} recorded · {{ stats.trades }} closed trade{{ "" if stats.trades == 1 else "s" }}</span>
+</header>
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Equity</h2>
+    <span class="count">{% if start %}{{ start | day }} to {{ end | day }}{% endif %}</span>
+  </div>
+  {% if equity | length > 1 %}
+  <div class="chart">
+    <canvas id="equity-chart" aria-label="Paper equity curve" role="img"></canvas>
+  </div>
+  <p class="note">The curve starts at the {{ equity[0].nav | money(0) }} seed on {{ equity[0].day | day }} and marks every replayed session, net of modelled costs.
+    {{ equity | length }} sessions is a short history: read the shape, not the slope.</p>
+  {% else %}
+  <div class="empty">
+    <p>Not enough sessions yet to draw a curve.</p>
+    <p class="empty__hint">The chart appears once the tracker has replayed two or more sessions.</p>
+  </div>
+  {% endif %}
+</section>
+
+<dl class="statrow">
+  <div><dt>Trades</dt><dd>{{ stats.trades }}</dd></div>
+  <div><dt>Win rate</dt><dd>{{ stats.win_rate | pct(1, False) }}</dd></div>
+  <div><dt>Profit factor</dt><dd>{{ stats.profit_factor | num(2) }}</dd></div>
+  <div><dt>Expectancy</dt><dd>{{ stats.expectancy | money(0) }}</dd></div>
+  <div><dt>Average hold</dt><dd>{{ stats.avg_hold | num(0) }}</dd></div>
+  <div><dt>Max drawdown</dt><dd>{{ max_drawdown | pct(1) }}</dd></div>
+</dl>
+
+<div class="split">
+  <section>
+    <div class="sectionbar">
+      <h2 class="t-head">P&amp;L by year</h2>
+      <span class="count">{{ yearly | length }} year{{ "" if yearly | length == 1 else "s" }}</span>
+    </div>
+    {% if yearly %}
+    <table class="grid">
+      <caption class="visually-hidden">Realised P&amp;L by calendar year</caption>
+      <thead><tr><th scope="col">Year</th><th scope="col" class="num">Trades</th><th scope="col" class="num">Wins</th><th scope="col" class="num">P&amp;L</th></tr></thead>
+      <tbody>
+        {% for y in yearly %}
+        <tr>
+          <td>{{ y.year }}</td>
+          <td class="num">{{ y.trades }}</td>
+          <td class="num">{{ y.wins }}</td>
+          <td class="num">{{ y.pnl | money(0) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><p>No closed trades yet.</p></div>
+    {% endif %}
+  </section>
+
+  <section>
+    <div class="sectionbar">
+      <h2 class="t-head">How trades ended</h2>
+      <span class="count">{{ reasons | length }} reason{{ "" if reasons | length == 1 else "s" }}</span>
+    </div>
+    {% if reasons %}
+    <ul class="breakdown">
+      {% for r in reasons %}
+      <li>
+        <span class="breakdown__label">{{ r.label }}</span>
+        <span class="breakdown__value">{{ r.count }} of {{ stats.trades }}</span>
+        <span class="breakdown__pnl">{{ r.pnl | money(0) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="note">Counts, not shares: with {{ stats.trades }} closed trade{{ "" if stats.trades == 1 else "s" }} a percentage would overstate the sample.</p>
+    {% else %}
+    <div class="empty"><p>No exits to attribute yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script id="chart-data" type="application/json">{{ {"equity": equity} | tojson }}</script>
+<script>
+(function () {
+  var payload = JSON.parse(document.getElementById("chart-data").textContent);
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var canvas = document.getElementById("equity-chart");
+  if (!canvas || (payload.equity || []).length < 2) return;
+
+  function tokens() {
+    var style = getComputedStyle(document.documentElement);
+    var read = function (name) { return style.getPropertyValue(name).trim(); };
+    return { ink: read("--ink"), ink3: read("--ink-3"), rule: read("--rule"),
+             ruleSoft: read("--rule-soft"), paper: read("--sheet"),
+             accent: read("--cobalt") };
+  }
+
+  function inr(value) { return "₹" + Math.round(value).toLocaleString("en-IN"); }
+
+  var current = tokens();
+  var endMark = {
+    id: "endMark",
+    afterDatasetsDraw: function (chart) {
+      var meta = chart.getDatasetMeta(0);
+      if (!meta || !meta.data.length) return;
+      var point = meta.data[meta.data.length - 1];
+      var ctx = chart.ctx;
+      ctx.save();
+      ctx.fillStyle = current.accent;
+      ctx.fillRect(Math.round(point.x) - 3, Math.round(point.y) - 3, 6, 6);
+      ctx.restore();
+    }
+  };
+
+  var chart = null;
+  function draw() {
+    if (chart) chart.destroy();
+    var t = tokens();
+    current = t;
+    chart = new Chart(canvas, {
+      type: "line",
+      data: {
+        labels: payload.equity.map(function (p) { return p.day; }),
+        datasets: [{
+          data: payload.equity.map(function (p) { return p.nav; }),
+          borderColor: t.ink, borderWidth: 1.5, fill: false,
+          pointRadius: 0, pointHitRadius: 12, tension: 0
+        }]
+      },
+      plugins: [endMark],
+      options: {
+        animation: reduced ? false : { duration: 420, easing: "easeOutQuart" },
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        layout: { padding: { top: 8, right: 8 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: t.ink, titleColor: t.paper, bodyColor: t.paper,
+            borderWidth: 0, cornerRadius: 0, padding: 10, displayColors: false,
+            titleFont: { family: "'IBM Plex Mono', monospace", size: 11 },
+            bodyFont: { family: "'IBM Plex Mono', monospace", size: 13, weight: "500" },
+            callbacks: {
+              title: function (items) { return items[0].label; },
+              label: function (ctx) { return inr(ctx.parsed.y); }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false }, border: { color: t.rule },
+            ticks: {
+              maxTicksLimit: 6, maxRotation: 0, color: t.ink3,
+              font: { family: "'IBM Plex Mono', monospace", size: 11 },
+              callback: function (value) {
+                var day = this.getLabelForValue(value);
+                if (!day) return "";
+                var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                return day.slice(8) + " " + months[parseInt(day.slice(5, 7), 10) - 1];
+              }
+            }
+          },
+          y: {
+            grace: "8%", grid: { color: t.ruleSoft, drawTicks: false },
+            border: { display: false },
+            ticks: {
+              maxTicksLimit: 5, color: t.ink3,
+              font: { family: "'IBM Plex Mono', monospace", size: 11 },
+              callback: function (v) { return "₹" + Math.round(v / 1000) + "k"; }
+            }
+          }
+        }
+      }
+    });
+  }
+  draw();
+  document.addEventListener("bx:theme", draw);
+})();
+</script>
+{% endblock %}

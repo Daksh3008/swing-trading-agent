@@ -49,29 +49,34 @@ def setup_file_logging(settings: Settings) -> Path:
 # ------------------------------------------------------------------- backups
 
 
-def backup_db(settings: Settings, keep: int = BACKUP_KEEP) -> Path | None:
-    """Consistent copy of ``data/app.db`` into ``data/backups/`` (keeps 14)."""
-    source = settings.db_path
+def backup_db(settings: Settings, keep: int = BACKUP_KEEP,
+              source: Path | None = None, prefix: str = "app") -> Path | None:
+    """Consistent copy of a paper book into ``data/backups/`` (keeps 14).
+
+    Defaults to the main book; the breakout desk passes its own database and
+    prefix so the two books never overwrite each other's backup history.
+    """
+    source = Path(source) if source is not None else settings.db_path
     if not source.exists():
         log.info("backup skipped: no database yet")
         return None
     settings.backups_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    target = settings.backups_dir / f"app_{stamp}.db"
+    target = settings.backups_dir / f"{prefix}_{stamp}.db"
     try:
         # sqlite's own backup API is safe while WAL readers are active
         with sqlite3.connect(source) as src, sqlite3.connect(target) as dst:
             src.backup(dst)
     except Exception:  # noqa: BLE001 — fall back to a file copy
         shutil.copy2(source, target)
-    _prune(settings.backups_dir, keep)
+    _prune(settings.backups_dir, keep, prefix)
     log.info("database backup written: %s", target.name)
     return target
 
 
-def _prune(directory: Path, keep: int) -> None:
-    backups = sorted(directory.glob("app_*.db"), key=lambda p: p.stat().st_mtime,
-                     reverse=True)
+def _prune(directory: Path, keep: int, prefix: str = "app") -> None:
+    backups = sorted(directory.glob(f"{prefix}_*.db"),
+                     key=lambda p: p.stat().st_mtime, reverse=True)
     for stale in backups[keep:]:
         stale.unlink(missing_ok=True)
 

@@ -52,5 +52,5 @@ if (-not $NoWeb) {
 }
 
 Write-Host ""
-Write-Host "The app is kept alive at http://127.0.0.1:8000 by the logon launcher."
-Write-Host "Stop it with: Get-NetTCPConnection -LocalPort 8000 | Stop-Process"
+Write-Host "The apps are kept alive at http://127.0.0.1:8000 (paper desk) and http://127.0.0.1:8001 (breakout desk) by the logon launchers."
+Write-Host "Stop one with: Get-NetTCPConnection -LocalPort 8000 | Stop-Process  (or 8001)"

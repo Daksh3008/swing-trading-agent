@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Tracker{% endblock %}
+
+{% block content %}
+<header class="pagehead">
+  <h1>Tracker</h1>
+  <span class="count">{{ open_rows | length }} open · {{ stats.trades }} closed</span>
+</header>
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Open positions</h2>
+    <span class="count">{{ open_rows | length }} of {{ slots_max }} slots{% if stale_marks %} · {{ stale_marks }} stale mark{{ "" if stale_marks == 1 else "s" }}{% endif %}</span>
+  </div>
+  {% if open_rows %}
+  <div class="positions">
+    {% for p in open_rows %}
+    <article class="position">
+      <header class="position__head">
+        <span class="position__sym">{{ p.symbol | sym }}</span>
+        <span class="position__days">{{ p.days_held }} sessions</span>
+      </header>
+      <p class="position__pnl {{ 'is-up' if (p.unrealized or 0) > 0 else 'is-down' if (p.unrealized or 0) < 0 else '' }}">
+        {{ p.unrealized | money(0) }} <span>{{ p.unrealized_pct | pct }}</span>
+      </p>
+      <dl class="position__meta">
+        <div><dt>Entry</dt><dd>{{ p.entry_price | money(2) }} · {{ p.entry_date_label }}</dd></div>
+        <div><dt>Last</dt><dd>{{ p.last | money(2) }}{% if p.stale %} <span class="flag">stale</span>{% endif %}</dd></div>
+        <div><dt>Stop</dt><dd>{{ p.stop_live | money(2) }}</dd></div>
+        <div><dt>To stop</dt><dd>{{ p.distance_to_stop | pct }}</dd></div>
+        <div><dt>Sized</dt><dd>{{ p.shares }} shares</dd></div>
+        <div><dt>High water</dt><dd>{{ p.high_water | money(2) }}</dd></div>
+      </dl>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="note">A position is valued at its last recorded close until a new bar prints; a stale mark is flagged, never hidden.</p>
+  {% else %}
+  <div class="empty">
+    <p>No open positions.</p>
+    <p class="empty__hint">Track a candidate from Today and it fills at the next open.</p>
+  </div>
+  {% endif %}
+</section>
+
+<dl class="statrow">
+  <div><dt>Trades</dt><dd>{{ stats.trades }}</dd></div>
+  <div><dt>Win rate</dt><dd>{{ stats.win_rate | pct(1, False) }}</dd></div>
+  <div><dt>Profit factor</dt><dd>{{ stats.profit_factor | num(2) }}</dd></div>
+  <div><dt>Expectancy</dt><dd>{{ stats.expectancy | money(0) }}</dd></div>
+  <div><dt>Average hold</dt><dd>{{ stats.avg_hold | num(0) }}</dd></div>
+  <div><dt>Realised P&amp;L</dt><dd>{{ stats.total_pnl | money(0) }}</dd></div>
+</dl>
+
+<section>
+  <div class="sectionbar">
+    <h2 class="t-head">Closed trades</h2>
+    <span class="count">{{ closed | length }} shown</span>
+  </div>
+
+  <form class="filters" method="get" action="/tracker">
+    <label>Year
+      <select name="year">
+        <option value="">All</option>
+        {% for y in years %}<option value="{{ y }}" {% if filters.year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Exit
+      <select name="reason">
+        <option value="">All</option>
+        {% for r in reasons %}<option value="{{ r }}" {% if filters.reason == r %}selected{% endif %}>{{ reason_labels.get(r, r) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Result
+      <select name="result">
+        <option value="">All</option>
+        <option value="win" {% if filters.result == "win" %}selected{% endif %}>Wins</option>
+        <option value="loss" {% if filters.result == "loss" %}selected{% endif %}>Losses</option>
+      </select>
+    </label>
+    <button class="btn btn--tiny" type="submit">Apply</button>
+    <a class="btn btn--tiny btn--quiet" href="/tracker">Reset</a>
+    <a class="btn btn--tiny btn--quiet" href="/export/closed.csv">CSV</a>
+  </form>
+
+  {% if closed %}
+  <div class="table-wrap">
+    <table class="grid">
+      <caption class="visually-hidden">Closed paper trades</caption>
+      <thead>
+        <tr>
+          <th scope="col">Symbol</th>
+          <th scope="col">Entry</th>
+          <th scope="col">Exit</th>
+          <th scope="col" class="num">Held</th>
+          <th scope="col" class="num">Return</th>
+          <th scope="col" class="num">P&amp;L</th>
+          <th scope="col">Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in closed %}
+        <tr>
+          <td><span class="sym">{{ t.symbol | sym }}</span></td>
+          <td>{{ t.entry_date_label }} · {{ t.entry_price | money(2) }}</td>
+          <td>{{ t.exit_date_label }} · {{ t.exit_price | money(2) }}</td>
+          <td class="num">{{ t.days_held }}</td>
+          <td class="num {{ 'is-up' if (t.return_pct or 0) > 0 else 'is-down' if (t.return_pct or 0) < 0 else '' }}">{{ t.return_pct | pct }}</td>
+          <td class="num">{{ t.pnl | money(0) }}</td>
+          <td><span class="badge badge--muted">{{ t.reason_label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>No closed trades match this filter.</p>
+    <p class="empty__hint">Clear the filters or replay a session to advance the book.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
