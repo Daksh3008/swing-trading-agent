@@ -79,6 +79,13 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--catch-up", action="store_true",
                     help="replay every missed session in order")
 
+    bc = sub.add_parser("bhavcopy", parents=[common],
+                        help="fill one session from the official BSE/NSE bhavcopy")
+    bc.add_argument("--day", required=True, help="YYYY-MM-DD")
+    bc.add_argument("--limit", type=int, default=None, help="cap symbols (test)")
+    bc.add_argument("--dry-run", action="store_true",
+                    help="validate only, write nothing")
+
     web = sub.add_parser("web", parents=[common], help="serve the local app")
     web.add_argument("--port", type=int, default=8000)
     web.add_argument("--host", default="127.0.0.1")
@@ -185,6 +192,21 @@ def main(argv: list[str] | None = None) -> int:
             if day is None:
                 parser.error("no trading day known — run `python -m sta sync` first")
             print(json.dumps(tracker.update_day(day).as_dict(), default=str))
+        return 0
+
+    if args.command == "bhavcopy":
+        from datetime import date as _date
+
+        from .data.bhavcopy import fill_from_bhavcopy, refresh_coverage
+        from .live.db import Database
+        db = Database(settings.db_path).init()
+        day = _date.fromisoformat(args.day[:10])
+        result = fill_from_bhavcopy(settings, day, db=db, limit=args.limit,
+                                    dry_run=args.dry_run)
+        payload = {"fill": result.as_dict()}
+        if not args.dry_run and result.filled:
+            payload["coverage"] = refresh_coverage(db, day)
+        print(json.dumps(payload, indent=2))
         return 0
 
     if args.command == "web":

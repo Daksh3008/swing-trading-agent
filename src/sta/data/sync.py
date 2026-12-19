@@ -282,6 +282,8 @@ class SyncResult:
     expected_day: Date | None = None
     gap_filled: int = 0
     gap_day: Date | None = None
+    bhavcopy_filled: int = 0
+    bhavcopy_day: Date | None = None
     duration_s: float = 0.0
     status: str = "ok"
     note: str | None = None
@@ -297,6 +299,8 @@ class SyncResult:
             "expected_day": self.expected_day.isoformat() if self.expected_day else None,
             "gap_filled": self.gap_filled,
             "gap_day": self.gap_day.isoformat() if self.gap_day else None,
+            "bhavcopy_filled": self.bhavcopy_filled,
+            "bhavcopy_day": self.bhavcopy_day.isoformat() if self.bhavcopy_day else None,
             "duration_s": round(self.duration_s, 1), "status": self.status,
             "note": self.note,
             "errors": self.errors[:20], "suspicious_dates": self.suspicious_dates[:20],
@@ -434,12 +438,36 @@ class DataSync:
 
         final = self._calendar_guard(symbols, plans, result, days)
 
-        # A BSE feed can skip one session for most of the universe while the NSE
-        # listing still has it. Repair that one date before reporting coverage.
+        # A BSE feed can skip one session for most of the universe. Prefer the
+        # exchange's own bhavcopy (covers every listed scrip), then fall back
+        # to the NSE listing for anything the official file could not repair.
         target = expected_session()
-        if (self.settings.download.gap_fill and not full
-                and result.expected_day is not None
-                and result.expected_day < target):
+        behind = (not full and result.expected_day is not None
+                  and result.expected_day < target)
+        if behind and self.settings.download.bhavcopy:
+            from .bhavcopy import fill_from_bhavcopy
+
+            try:
+                bhav = fill_from_bhavcopy(self.settings, target, db=self.db)
+                result.bhavcopy_filled = bhav.filled
+                result.bhavcopy_day = target if bhav.filled else None
+                if bhav.errors:
+                    result.errors.extend(f"bhavcopy: {e}" for e in bhav.errors[:3])
+                if bhav.filled:
+                    result.updated += bhav.filled
+                    days.add(target)
+                    final = {sym: last_stored_date(plans[sym]) for sym in symbols}
+                    result.expected_day = (expected_last_day(final.values())
+                                           or result.expected_day)
+                    if result.expected_day:
+                        result.stale = sum(
+                            1 for d in final.values()
+                            if business_days_behind(d, result.expected_day) > STALE_BDAYS)
+            except Exception as exc:  # noqa: BLE001 - a repair must never break a sync
+                log.warning("bhavcopy fill failed: %s", exc)
+                result.errors.append(f"bhavcopy: {exc}")
+
+        if (self.settings.download.gap_fill and behind):
             from .crosslist import fill_session_gap
 
             gap = fill_session_gap(self.settings, self.db, target, symbols)

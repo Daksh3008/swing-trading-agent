@@ -178,6 +178,7 @@ compares every closed trade (symbol, dates, prices, reason, shares, P&L);
   within 3%, median daily-return difference within 2%, and no implied >35%
   one-day move). Stored bars are never rewritten. Disable with
   `[download] gap_fill = false`.
+- **Bhavcopy repair**: when Yahoo has not published a session, the exchange's own UDiFF bhavcopy (BSE and NSE) is downloaded and appended under the same guards as the cross-list repair: single-session hole only, previous close must agree within 3%, OHLC sanity, no rewrite of stored bars, atomic write. `python -m sta bhavcopy --day YYYY-MM-DD` backfills one session and commits the coverage record; the sync does it automatically and `[download] bhavcopy = false` disables it.
 - **Quality gate**: a >35% one-day move that the split factor
   (`Adj_Close / Close`) does not explain is flagged. Flags in the last 90 bars
   block that symbol from emitting signals. Stub responses never overwrite a
